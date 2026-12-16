@@ -15,7 +15,8 @@
 		"node": ">=24"
 	},
 	"scripts": {
-		"dev": "tsx watch src/dev.ts",
+		"dev": "wrangler dev",
+		"deploy": "wrangler deploy",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run"
 	},
@@ -25,10 +26,9 @@
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@hono/node-server": "^2.1.11",
 		"@types/node": "catalog:",
-		"tsx": "^4.23.15",
 		"typescript": "catalog:",
-		"vitest": "catalog:"
+		"vitest": "catalog:",
+		"wrangler": "^4.175.0"
 	}
 }

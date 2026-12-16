@@ -38,5 +38,8 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Build api worker
+        run: pnpm --filter @songs/api exec wrangler deploy --dry-run --outdir .wrangler/dry-run
+
       - name: Build web
         run: pnpm --filter @songs/web build

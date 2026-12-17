@@ -4,6 +4,7 @@ import { HTTPException } from "hono/http-exception";
 import { albums } from "./albums.js";
 import { artists } from "./artists.js";
 import { browse } from "./browse.js";
+import { download } from "./download.js";
 import { playlists } from "./playlists.js";
 import { search } from "./search.js";
 import { songs } from "./songs.js";
@@ -25,6 +26,7 @@ const app = new Hono()
 			c.header("Cache-Control", "s-maxage=3600");
 		}
 	})
+	.route("/download", download)
 	.route("/songs", songs)
 	.route("/albums", albums)
 	.route("/artists", artists)

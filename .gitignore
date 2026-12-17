@@ -2,6 +2,7 @@ node_modules/
 .next/
 dist/
 .vercel/
+.wrangler/
 .env
 .env.*
 !.env.example

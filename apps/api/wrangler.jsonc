@@ -1,0 +1,18 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "music-api",
+	"main": "src/worker.ts",
+	"compatibility_date": "2026-12-16",
+	"placement": {
+		"mode": "smart"
+	},
+	"observability": {
+		"enabled": true
+	},
+	"routes": [
+		{
+			"pattern": "saavn-api.nandanvarma.com",
+			"custom_domain": true
+		}
+	]
+}

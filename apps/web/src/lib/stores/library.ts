@@ -90,10 +90,10 @@ export const useLibrary = create<LibraryState>()(
 	),
 );
 
+const subscribeHydration = (onChange: () => void) =>
+	useLibrary.persist.onFinishHydration(onChange);
+const getHydrated = () => useLibrary.persist.hasHydrated();
+
 export function useLibraryHydrated(): boolean {
-	return useSyncExternalStore(
-		(onChange) => useLibrary.persist.onFinishHydration(onChange),
-		() => useLibrary.persist.hasHydrated(),
-		() => false,
-	);
+	return useSyncExternalStore(subscribeHydration, getHydrated, () => false);
 }

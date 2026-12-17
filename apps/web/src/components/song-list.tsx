@@ -1,6 +1,7 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
+import { memo, useCallback } from "react";
 import { Link } from "react-router";
 import { Cover } from "@/components/cover";
 import { Equalizer } from "@/components/equalizer";
@@ -51,6 +52,86 @@ interface SongListProps {
 	columns?: 1 | 2;
 }
 
+interface SongRowProps {
+	track: Track;
+	index: number;
+	active: boolean;
+	playing: boolean;
+	highlight?: string;
+	trailing?: (track: Track) => React.ReactNode;
+	onSelect: (index: number, active: boolean) => void;
+}
+
+const SongRow = memo(function SongRow({
+	track,
+	index,
+	active,
+	playing,
+	highlight,
+	trailing,
+	onSelect,
+}: SongRowProps) {
+	return (
+		<li className="group/row relative -mx-2 flex h-14 min-w-0 items-center gap-1 rounded-xl px-2 transition-colors duration-150 has-[[data-active=true]]:bg-accent hover:bg-accent/60">
+			<button
+				type="button"
+				data-result
+				onClick={() => onSelect(index, active)}
+				aria-label={`${active && playing ? "Pause" : "Play"} ${track.title}`}
+				className="absolute inset-0 z-10 cursor-pointer rounded-xl transition-transform duration-150 ease-out active:scale-[0.995]"
+			/>
+			<span className="pointer-events-none relative size-10 shrink-0 rounded-lg">
+				<Cover
+					src={track.image}
+					alt=""
+					sizes="40px"
+					className="size-10 shadow-sm"
+				/>
+				<span
+					className={cn(
+						"absolute inset-0 grid place-items-center rounded-lg bg-black/50 text-white transition-opacity duration-150 group-hover/row:opacity-100 group-focus-within/row:opacity-100",
+						active ? "opacity-100" : "opacity-0",
+					)}
+				>
+					{active && playing ? (
+						<>
+							<Equalizer
+								playing
+								className="transition-opacity duration-150 group-hover/row:opacity-0"
+							/>
+							<Pause className="absolute size-4 fill-current opacity-0 transition-opacity duration-150 group-hover/row:opacity-100" />
+						</>
+					) : (
+						<Play className="size-4 translate-x-px fill-current" />
+					)}
+				</span>
+			</span>
+			<div className="pointer-events-none mx-2.5 min-w-0 flex-1">
+				<p
+					className={cn(
+						"truncate text-sm font-medium",
+						active && "font-semibold",
+					)}
+					title={track.title}
+				>
+					<Highlight text={track.title} query={highlight} />
+				</p>
+				<ArtistLinks
+					artists={track.artists}
+					className="mt-0.5 text-xs text-muted-foreground"
+				/>
+			</div>
+			<span className="pointer-events-none hidden w-9 text-right text-xs tabular-nums text-muted-foreground sm:block">
+				{formatTime(track.duration)}
+			</span>
+			<div className="relative z-20 flex shrink-0 items-center gap-1">
+				{trailing ? trailing(track) : <FavoriteButton track={track} />}
+				<TrackMenu track={track} />
+			</div>
+		</li>
+	);
+});
+
 export function SongList({
 	tracks,
 	highlight,
@@ -59,7 +140,14 @@ export function SongList({
 }: SongListProps) {
 	const currentId = usePlayer((s) => selectCurrentTrack(s)?.id);
 	const playing = usePlayer((s) => s.playing);
-	const { play, toggle } = usePlayer.getState();
+	const onSelect = useCallback(
+		(index: number, active: boolean) => {
+			const state = usePlayer.getState();
+			if (active) state.toggle();
+			else state.play(tracks, index);
+		},
+		[tracks],
+	);
 
 	return (
 		<ul
@@ -71,66 +159,16 @@ export function SongList({
 			{tracks.map((track, index) => {
 				const active = track.id === currentId;
 				return (
-					<li
+					<SongRow
 						key={track.id}
-						className="group/row relative -mx-2 flex h-14 min-w-0 items-center gap-1 rounded-xl px-2 transition-colors duration-150 has-[[data-active=true]]:bg-accent hover:bg-accent/60"
-					>
-						<button
-							type="button"
-							data-result
-							onClick={() => (active ? toggle() : play(tracks, index))}
-							aria-label={`${active && playing ? "Pause" : "Play"} ${track.title}`}
-							className="absolute inset-0 z-10 cursor-pointer rounded-xl transition-transform duration-150 ease-out active:scale-[0.995]"
-						/>
-						<span className="pointer-events-none relative size-10 shrink-0 rounded-lg">
-							<Cover
-								src={track.image}
-								alt=""
-								sizes="40px"
-								className="size-10 shadow-sm"
-							/>
-							<span
-								className={cn(
-									"absolute inset-0 grid place-items-center rounded-lg bg-black/50 text-white transition-opacity duration-150 group-hover/row:opacity-100 group-focus-within/row:opacity-100",
-									active ? "opacity-100" : "opacity-0",
-								)}
-							>
-								{active && playing ? (
-									<>
-										<Equalizer
-											playing
-											className="transition-opacity duration-150 group-hover/row:opacity-0"
-										/>
-										<Pause className="absolute size-4 fill-current opacity-0 transition-opacity duration-150 group-hover/row:opacity-100" />
-									</>
-								) : (
-									<Play className="size-4 translate-x-px fill-current" />
-								)}
-							</span>
-						</span>
-						<div className="pointer-events-none mx-2.5 min-w-0 flex-1">
-							<p
-								className={cn(
-									"truncate text-sm font-medium",
-									active && "font-semibold",
-								)}
-								title={track.title}
-							>
-								<Highlight text={track.title} query={highlight} />
-							</p>
-							<ArtistLinks
-								artists={track.artists}
-								className="mt-0.5 text-xs text-muted-foreground"
-							/>
-						</div>
-						<span className="pointer-events-none hidden w-9 text-right text-xs tabular-nums text-muted-foreground sm:block">
-							{formatTime(track.duration)}
-						</span>
-						<div className="relative z-20 flex shrink-0 items-center gap-1">
-							{trailing ? trailing(track) : <FavoriteButton track={track} />}
-							<TrackMenu track={track} />
-						</div>
-					</li>
+						track={track}
+						index={index}
+						active={active}
+						playing={active ? playing : false}
+						highlight={highlight}
+						trailing={trailing}
+						onSelect={onSelect}
+					/>
 				);
 			})}
 		</ul>

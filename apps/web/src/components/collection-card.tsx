@@ -55,7 +55,7 @@ export function CollectionGrid({
 	highlight?: string;
 }) {
 	return (
-		<div className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-x-3 gap-y-4 sm:gap-x-4">
+		<div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-3 gap-y-4 sm:gap-x-4">
 			{cards.map((card) => (
 				<CollectionCard
 					key={`${card.kind}:${card.id}`}

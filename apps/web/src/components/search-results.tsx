@@ -66,30 +66,37 @@ export function SearchResults() {
 	}, []);
 
 	return (
-		<div className="space-y-4">
+		<>
 			<h1 className="sr-only">Search</h1>
-			{!term ? (
-				<Idle onPick={(recent) => void setQuery(recent)} />
-			) : (
-				<>
-					<Segmented
-						label="Result type"
-						value={type}
-						options={TYPE_OPTIONS}
-						onChange={(next) => void setType(next)}
-					/>
-					<div onClickCapture={() => remember(term)}>
-						<div key={type} className="animate-in duration-150 fade-in-0">
-							<Results
-								type={type}
-								term={term}
-								onSeeAll={(next) => void setType(next)}
-							/>
+			<div className="space-y-4">
+				{!term ? (
+					<Idle onPick={(recent) => void setQuery(recent)} />
+				) : (
+					<>
+						<Segmented
+							label="Result type"
+							value={type}
+							options={TYPE_OPTIONS}
+							onChange={(next) => void setType(next)}
+						/>
+						<div
+							onClickCapture={() => remember(term)}
+							onKeyDownCapture={(event) => {
+								if (event.key === "Enter") remember(term);
+							}}
+						>
+							<div key={type} className="animate-in duration-150 fade-in-0">
+								<Results
+									type={type}
+									term={term}
+									onSeeAll={(next) => void setType(next)}
+								/>
+							</div>
 						</div>
-					</div>
-				</>
-			)}
-		</div>
+					</>
+				)}
+			</div>
+		</>
 	);
 }
 

@@ -48,7 +48,7 @@ export function useSearchQuery() {
 					},
 					{ replace: true },
 				);
-			}, 250);
+			}, 150);
 		},
 		[setParams],
 	);

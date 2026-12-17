@@ -44,7 +44,7 @@ export function CollectionGridSkeleton({ count = 6 }: { count?: number }) {
 		<div
 			role="status"
 			aria-busy
-			className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-x-3 gap-y-4 sm:gap-x-4"
+			className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-3 gap-y-4 sm:gap-x-4"
 		>
 			{loadingLabel("collections")}
 			{repeat(count).map((i) => (

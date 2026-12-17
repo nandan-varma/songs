@@ -52,20 +52,22 @@ export function LibraryPage() {
 	};
 
 	return (
-		<div className="space-y-4">
+		<>
 			<h1 className="sr-only">Library</h1>
-			<Segmented
-				label="Library section"
-				value={tab}
-				options={TAB_OPTIONS}
-				onChange={setTab}
-			/>
-			<div key={tab} className="animate-in duration-150 fade-in-0">
-				{tab === "favorites" && <Favorites />}
-				{tab === "playlists" && <Playlists />}
-				{tab === "history" && <History />}
+			<div className="space-y-4">
+				<Segmented
+					label="Library section"
+					value={tab}
+					options={TAB_OPTIONS}
+					onChange={setTab}
+				/>
+				<div key={tab} className="animate-in duration-150 fade-in-0">
+					{tab === "favorites" && <Favorites />}
+					{tab === "playlists" && <Playlists />}
+					{tab === "history" && <History />}
+				</div>
 			</div>
-		</div>
+		</>
 	);
 }
 
@@ -156,7 +158,7 @@ function Playlists() {
 					}
 				/>
 			) : (
-				<div className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-x-3 gap-y-4 sm:gap-x-4">
+				<div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-3 gap-y-4 sm:gap-x-4">
 					<button
 						type="button"
 						onClick={() => setCreating(true)}

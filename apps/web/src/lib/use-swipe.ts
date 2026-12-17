@@ -44,15 +44,12 @@ interface GestureState {
 }
 
 export function useSwipeGesture(options: SwipeOptions) {
-	const optionsRef = useRef(options);
-	optionsRef.current = options;
 	const stateRef = useRef<GestureState | null>(null);
 
 	const onPointerDown = (event: React.PointerEvent) => {
-		const current = optionsRef.current;
-		if (current.enabled === false) return;
+		if (options.enabled === false) return;
 		if (event.pointerType === "mouse" && event.button !== 0) return;
-		if (current.ignore?.(event.target)) return;
+		if (options.ignore?.(event.target)) return;
 		if (!(event.currentTarget instanceof HTMLElement)) return;
 		stateRef.current = {
 			pointerId: event.pointerId,
@@ -76,18 +73,17 @@ export function useSwipeGesture(options: SwipeOptions) {
 	const onPointerMove = (event: React.PointerEvent) => {
 		const state = stateRef.current;
 		if (!state || state.pointerId !== event.pointerId) return;
-		const current = optionsRef.current;
 		const dx = event.clientX - state.startX;
 		const dy = event.clientY - state.startY;
 		if (!state.locked) {
-			const threshold = current.threshold ?? 10;
+			const threshold = options.threshold ?? 10;
 			if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return;
 			state.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
 			state.locked = true;
 			try {
 				state.element.setPointerCapture(event.pointerId);
 			} catch {}
-			current.onStart?.({
+			options.onStart?.({
 				axis: state.axis,
 				dx,
 				dy,
@@ -106,7 +102,7 @@ export function useSwipeGesture(options: SwipeOptions) {
 		state.dy = dy;
 		state.vx = vx;
 		state.vy = vy;
-		current.onMove?.({
+		options.onMove?.({
 			axis: state.axis ?? "x",
 			dx,
 			dy,
@@ -126,7 +122,7 @@ export function useSwipeGesture(options: SwipeOptions) {
 		} catch {}
 		const axis =
 			state.axis ?? (Math.abs(state.dx) > Math.abs(state.dy) ? "x" : "y");
-		optionsRef.current.onEnd?.({
+		options.onEnd?.({
 			axis,
 			dx: state.dx,
 			dy: state.dy,

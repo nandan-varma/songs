@@ -16,7 +16,6 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { CreatePlaylistDialog } from "@/components/create-playlist-dialog";
-import { shareLink } from "@/components/share-button";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -30,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { downloadHref } from "@/lib/download";
 import type { Track } from "@/lib/models";
+import { shareLink } from "@/lib/share";
 import { useLibrary } from "@/lib/stores/library";
 import { usePlayer } from "@/lib/stores/player";
 

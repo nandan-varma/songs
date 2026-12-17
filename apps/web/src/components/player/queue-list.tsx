@@ -45,6 +45,13 @@ export function QueueList({ className }: { className?: string }) {
 		};
 	}, [queue.length, updateFade]);
 
+	const seen = new Map<string, number>();
+	const rows = queue.map((track) => {
+		const occurrence = seen.get(track.id) ?? 0;
+		seen.set(track.id, occurrence + 1);
+		return { track, occurrence };
+	});
+
 	const mask =
 		fade.top && fade.bottom
 			? "linear-gradient(to bottom, transparent 0, black 1.25rem, black calc(100% - 1.25rem), transparent 100%)"
@@ -93,12 +100,11 @@ export function QueueList({ className }: { className?: string }) {
 				style={{ maskImage: mask, WebkitMaskImage: mask }}
 				className="min-h-0 flex-1 space-y-0.5 overflow-x-hidden overflow-y-auto overscroll-contain"
 			>
-				{queue.map((track, i) => {
+				{rows.map(({ track, occurrence }, i) => {
 					const active = i === index;
 					return (
 						<li
-							// biome-ignore lint/suspicious/noArrayIndexKey: the same song can be queued twice
-							key={`${track.id}:${i}`}
+							key={`${track.id}:${occurrence}`}
 							className={cn(
 								"flex items-center gap-1 rounded-xl px-2 transition-colors duration-150",
 								active ? "bg-accent" : "hover:bg-accent/50",

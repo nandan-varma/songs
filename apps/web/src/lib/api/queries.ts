@@ -25,7 +25,7 @@ import { uniqueById } from "./mappers";
 
 export type { CardSearchKind } from "./data";
 
-const SEARCH_DEBOUNCE_MS = 150;
+const SEARCH_DEBOUNCE_MS = 100;
 
 function pause(ms: number, signal: AbortSignal) {
 	return new Promise<void>((resolve, reject) => {

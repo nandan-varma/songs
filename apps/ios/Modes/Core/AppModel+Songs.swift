@@ -7,10 +7,10 @@ extension AppModel {
         case .queued(let item):
             return item
         case .hit(let hit):
-            return QueueItem(song: hit.song, why: "You picked this")
+            return QueueItem(song: hit.song)
         case .library(let entry):
             let song = knownSongs[entry.id] ?? SongFeatures(id: entry.id, title: entry.title, artist: entry.artist, image: entry.imageURL)
-            return QueueItem(song: song, why: "You picked this")
+            return QueueItem(song: song)
         }
     }
 

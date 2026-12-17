@@ -3,7 +3,7 @@ import Testing
 
 struct ListenerQueueTests {
     private func song(_ id: Int, why: String) -> QueueItem {
-        QueueItem(song: SongFeatures(id: "\(id)", title: "T\(id)", artist: "A"), why: why)
+        QueueItem(song: SongFeatures(id: "\(id)", title: "T\(id)", artist: "A"), source: why)
     }
 
     @Test func explicitPicksSurviveRefreshWithoutDuplicates() {
@@ -13,7 +13,7 @@ struct ListenerQueueTests {
         queue.prepend(song(3, why: "Queued again"))
         let refreshed = queue.combining([song(3, why: "Recommended"), song(8, why: "Recommended")], excluding: nil)
         #expect(refreshed.map(\.id) == ["3", "4", "8"])
-        #expect(refreshed.first?.why == "Queued again")
+        #expect(refreshed.first?.source == "Queued again")
     }
 
     @Test func consumedAndCurrentSongsAreNotPinnedAgain() {
@@ -39,7 +39,7 @@ struct ListenerQueueTests {
         queue.prepend(song(1, why: "First gesture, slow response"), position: older)
         #expect(queue.items.map(\.id) == ["2", "1"])
         queue.prepend(song(2, why: "Stale response"), position: older)
-        #expect(queue.items.first?.why == "Second gesture")
+        #expect(queue.items.first?.source == "Second gesture")
     }
 
     @Test func staleResolveCannotRequeueAnAlreadyConsumedPick() {

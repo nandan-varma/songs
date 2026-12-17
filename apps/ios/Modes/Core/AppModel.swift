@@ -5,19 +5,14 @@ import UIKit
 
 @MainActor @Observable
 final class AppModel {
-    static let explore: Float = 0.05
-
-    var profile = PersonalizedProfile()
+    var taste = Taste()
     var settings = AppSettings() {
         didSet {
             if settings.wifiQuality != oldValue.wifiQuality || settings.cellularQuality != oldValue.cellularQuality
                 || settings.dataSaver != oldValue.dataSaver || settings.allowExplicit != oldValue.allowExplicit {
                 deliveryChanged()
-            } else if settings.languages != oldValue.languages {
-                pool = []
-                invalidateRanking()
-            } else if settings.personalizationPaused != oldValue.personalizationPaused {
-                invalidateRanking()
+            } else if settings.languages != oldValue.languages || settings.autoplay != oldValue.autoplay {
+                dropRecommendations()
             }
             scheduleSave()
         }
@@ -56,20 +51,16 @@ final class AppModel {
     var recentItems: [LibraryItem] { library.recents }
 
     var homeSlate: [QueueItem] = []
-    var homeReasons: [String] = []
     var homeReady = false
-
     var homeFailed = false
     var homeVersion = 0
-    var modelStats: PersonalizedStats?
-    var modelStatsLoading = false
 
     @ObservationIgnored let player = AVPlayer()
     @ObservationIgnored let nowPlaying = NowPlaying()
     @ObservationIgnored let undoStack = UndoStack()
-    @ObservationIgnored let ranking = RankingWorker()
     @ObservationIgnored let network = NetworkMonitor()
-    @ObservationIgnored let encoder = SongEncoder.bundled()
+    @ObservationIgnored let encoder: SongEncoder
+    @ObservationIgnored let engine: RecommendationEngine
     @ObservationIgnored var lastSong: SongFeatures?
     @ObservationIgnored var playback = PlaybackLedger()
     @ObservationIgnored var listenerQueue = ListenerQueue()
@@ -81,20 +72,28 @@ final class AppModel {
     @ObservationIgnored var rankingRevision = 0
     @ObservationIgnored var tasteRevision = 0
     @ObservationIgnored var homeCachedTaste = -1
-    @ObservationIgnored var queueTask: Task<Void, Never>?
+    @ObservationIgnored var queueTask: Task<Bool, Never>?
     @ObservationIgnored var homeTask: Task<Void, Never>?
     @ObservationIgnored var saveTask: Task<Void, Never>?
     @ObservationIgnored var toastTask: Task<Void, Never>?
     @ObservationIgnored var artTask: Task<Void, Never>?
     @ObservationIgnored var persistenceBlocked = false
 
-    @ObservationIgnored var pool: [RankedCandidate] = []
     @ObservationIgnored var poolAt = Date.distantPast
-    @ObservationIgnored var resolved: [String: Resolved] = [:]
+    @ObservationIgnored var recentStarts: [String] = []
+    @ObservationIgnored var currentAutoplay = false
+    @ObservationIgnored var retrievalRevision = 0
+    @ObservationIgnored var playRequest = 0
+    @ObservationIgnored var pruningSongCaches = false
+    @ObservationIgnored var resolved: [String: Resolved] = [:] {
+        didSet { if resolved.count > Self.songCacheLimit { pruneSongCaches() } }
+    }
     @ObservationIgnored var resolvingIDs = Set<String>()
     @ObservationIgnored var unplayable = Set<String>()
 
-    @ObservationIgnored var knownSongs: [String: SongFeatures] = [:]
+    @ObservationIgnored var knownSongs: [String: SongFeatures] = [:] {
+        didSet { if knownSongs.count > Self.songCacheLimit { pruneSongCaches() } }
+    }
     @ObservationIgnored var displayCache: [String: SongDisplay] = [:]
     @ObservationIgnored var lyricsCache: [String: String] = [:]
     @ObservationIgnored var recentSearchesBlocked = false
@@ -110,7 +109,6 @@ final class AppModel {
     @ObservationIgnored var statusObservation: NSKeyValueObservation?
 
     var onboarded: Bool { !settings.languages.isEmpty }
-    var learningGate: LearningGate { LearningGate(paused: settings.personalizationPaused) }
     var delivery: Delivery {
         Delivery(quality: StreamQuality.preference(wifi: settings.wifiQuality, cellular: settings.cellularQuality,
                                                    network: network.kind, dataSaver: settings.dataSaver),
@@ -123,10 +121,11 @@ final class AppModel {
     var sleepDeadline: Date? { sleep.deadline }
 
     init() {
+        encoder = SongEncoder.bundled()
+        engine = RecommendationEngine(encoder: encoder)
         loadState()
         loadRecentSearches()
-        reconcileLikes()
-        AppLog.info("launch", "profile dim \(SparseLearner.dimension), observations \(profile.learner.observations), "
+        AppLog.info("launch", "observations \(taste.learner.observations), heard \(taste.heard.count), "
             + "languages \(settings.languages), favorites \(library.favorites.count), paused \(settings.personalizationPaused)")
         network.onChange = { [weak self] in self?.deliveryChanged() }
         restoreLastSong()
@@ -143,19 +142,26 @@ final class AppModel {
             next: { [weak self] in self?.skip() },
             previous: { [weak self] in self?.previous() },
             seek: { [weak self] t in self?.seek(toSeconds: t) },
-            like: { [weak self] in self?.feedback(.favorite) },
-            dislike: { [weak self] in self?.feedback(.suggestLess) }))
+            like: { [weak self] in self?.feedback(.favorite) }))
     }
 
     func deliveryChanged() {
         resolved.removeAll()
-        pool = []
+        retrievalRevision += 1
+        poolAt = .distantPast
+        Task { await engine.clear() }
+        dropRecommendations()
+    }
+
+    func dropRecommendations() {
+        upNext = listenerQueue.combining([], excluding: current?.id)
         invalidateRanking()
+        if current != nil, settings.autoplay { Task { await rebuildUpNext() } }
     }
 
     private func restoreLastSong() {
         guard settings.resumeOnLaunch, let song = lastSong else { return }
-        let item = QueueItem(song: song, why: "Resuming")
+        let item = QueueItem(song: song)
         current = item
         hasSession = true
         loadArt(for: item)

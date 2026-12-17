@@ -10,6 +10,11 @@ extension SaavnAPI {
 
     struct LyricsPayload: Decodable { let lyrics: String }
 
+    struct RecommendPayload: Decodable {
+        let songs: [String: [SongPayload]]?
+        let artists: [String: [SongPayload]]?
+    }
+
     struct TopPayload: Decodable {
         let type: String?
         let id: String?

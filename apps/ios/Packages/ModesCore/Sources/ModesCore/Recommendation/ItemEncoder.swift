@@ -69,12 +69,11 @@ public struct SongEncoder: Sendable {
     public func features(for song: SongFeatures) -> SparseFeatures {
         let hashed = FeatureHasher.vector(for: song)
         let dense = item.vector(for: song)
-        var indices = hashed.indices, values = hashed.values, labels = hashed.labels
+        var indices = hashed.indices, values = hashed.values
         for (column, value) in dense.enumerated() where value != 0 {
             indices.append(Int32(FeatureHasher.dimension + column))
             values.append(value)
-            labels.append("")
         }
-        return SparseFeatures(indices: indices, values: values, labels: labels)
+        return SparseFeatures(indices: indices, values: values)
     }
 }

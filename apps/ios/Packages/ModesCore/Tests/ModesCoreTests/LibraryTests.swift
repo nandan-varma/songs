@@ -35,15 +35,4 @@ struct LibraryTests {
         let back = try PropertyListDecoder().decode(LibraryState.self, from: PropertyListEncoder().encode(lib))
         #expect(back == lib)
     }
-
-    @Test func snapshotRestoresEverythingALearningActionTouches() {
-        var profile = PersonalizedProfile()
-        profile.liked = ["a"]
-        let snapshot = PersonalizedSnapshot(profile)
-        profile.learner.observe(SparseFeatures(indices: [1], values: [1], labels: ["a|x"]), target: 1, weight: 5)
-        profile.liked.append("b"); profile.banned.append("c"); profile.recent.append("c")
-        snapshot.restore(into: &profile)
-        #expect(profile.learner.observations == 0)
-        #expect(profile.liked == ["a"] && profile.banned.isEmpty && profile.recent.isEmpty)
-    }
 }

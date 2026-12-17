@@ -6,7 +6,8 @@ extension AppModel {
     func clearCaches() {
         ImagePipeline.shared.clear()
         Task { await ResponseCache.shared.removeAll() }
-        pool = []
+        poolAt = .distantPast
+        Task { await engine.clear() }
         invalidateRanking()
     }
 }

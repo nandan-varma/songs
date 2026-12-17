@@ -11,7 +11,6 @@ final class NowPlaying {
         var previous: @MainActor () -> Void
         var seek: @MainActor (Double) -> Void
         var like: @MainActor () -> Void
-        var dislike: @MainActor () -> Void
     }
 
     struct Track {
@@ -44,7 +43,6 @@ final class NowPlaying {
         bind("next", rc.nextTrackCommand, actions.next)
         bind("previous", rc.previousTrackCommand, actions.previous)
         bind("like", rc.likeCommand, actions.like)
-        bind("dislike", rc.dislikeCommand, actions.dislike)
 
         let seek = actions.seek
         _ = rc.changePlaybackPositionCommand.addTarget { event in
@@ -55,7 +53,7 @@ final class NowPlaying {
         }
 
         rc.likeCommand.localizedTitle = "Favorite"; rc.likeCommand.localizedShortTitle = "Favorite"
-        rc.dislikeCommand.localizedTitle = "Suggest less"; rc.dislikeCommand.localizedShortTitle = "Suggest less"
+        rc.dislikeCommand.isEnabled = false
         rc.skipForwardCommand.isEnabled = false
         rc.skipBackwardCommand.isEnabled = false
         rc.seekForwardCommand.isEnabled = false
@@ -129,7 +127,6 @@ final class NowPlaying {
         rc.nextTrackCommand.isEnabled = on
         rc.previousTrackCommand.isEnabled = on
         rc.likeCommand.isEnabled = on
-        rc.dislikeCommand.isEnabled = on
         if !on { rc.changePlaybackPositionCommand.isEnabled = false }
     }
 

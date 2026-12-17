@@ -56,19 +56,40 @@ extension AppModel {
     }
 
     func playHead() async {
-        if upNext.isEmpty { await rebuildUpNext() }
+        let g = playback.generation
+        var reached = true, committed = true
+        if upNext.isEmpty, settings.autoplay {
+            for attempt in 0..<2 where upNext.isEmpty {
+                if attempt > 0 { poolAt = .distantPast }
+                reached = await gather(around: attempt == 0 ? current?.id ?? history.last?.id : nil)
+                guard playback.isCurrent(g) else { return }
+                committed = await fillUpNext()
+                guard playback.isCurrent(g) else { return }
+            }
+        }
+        if !settings.autoplay { upNext = listenerQueue.combining([], excluding: current?.id) }
         guard !upNext.isEmpty else {
-            if settings.autoplay { giveUp(reason: "Can’t reach the music server") } else { finishQueue() }
+            if settings.autoplay {
+                giveUp(reason: !reached ? "Can’t reach the music server"
+                    : committed ? "Nothing new to play right now" : "Couldn’t build Up Next — press play to try again")
+            }
+            else { finishQueue() }
             return
         }
-        await start(upNext.removeFirst())
+        let pinned = Set((listenerQueue.items + listenerQueue.appended).map(\.id))
+        let next = upNext.removeFirst()
+        await start(next, autoplay: next.source != nil && !pinned.contains(next.id))
     }
 
-    func start(_ item: QueueItem, picked: Bool = false) async {
+    func start(_ item: QueueItem, picked: Bool = false, autoplay: Bool = false) async {
         listenerQueue.consume(id: item.id)
         let g = playback.begin()
         resumeFromQueue = false
-        AppLog.info("playback", "start #\(g) \(item.song.title) — \(item.song.artist) [\(item.why)]")
+        AppLog.info("playback", "start #\(g) \(item.song.title) — \(item.song.artist) [\(item.source ?? "chosen")]")
+        currentAutoplay = autoplay
+        recentStarts.removeAll { $0 == item.id }
+        recentStarts.append(item.id)
+        if recentStarts.count > 50 { recentStarts.removeFirst(recentStarts.count - 50) }
         hasSession = true
         removeItemObservers()
         player.pause(); player.replaceCurrentItem(with: nil)
@@ -82,7 +103,10 @@ extension AppModel {
         do {
             if let known = resolved[item.id] { audio = known } else {
                 AppLog.info("playback", "no prefetched url for \(item.song.title); resolving now")
+                let revision = retrievalRevision
                 let got = try await SaavnAPI.resolve(ids: [item.id], delivery: delivery)
+                guard playback.isCurrent(g) else { return }
+                guard revision == retrievalRevision else { await start(item, picked: picked, autoplay: autoplay); return }
                 resolved.merge(got) { _, new in new }
                 audio = got[item.id]
                 if audio == nil { unplayable.insert(item.id) }
@@ -114,8 +138,9 @@ extension AppModel {
         player.replaceCurrentItem(with: playerItem); player.play()
         isPlaying = true; loading = false
         syncNowPlaying()
-        await refill()
-        prefetch()
+        await gather(around: item.id)
+        guard playback.isCurrent(g) else { return }
+        await rebuildUpNext()
     }
 
     private func recordRecent(_ item: QueueItem, resolved audio: Resolved) {
@@ -158,24 +183,22 @@ extension AppModel {
         let heard = playback.wasHeard
         switch reason {
         case .completed:
-            learn(cur, .completed)
+            learn(cur, .finished)
             log("completed", frac: 1, item: cur)
         case .skipped where heard:
-            learn(cur, .skipped(fraction: frac, heard: true))
-            log("skipped", frac: frac, item: cur)
+            learn(cur, .skipped(seconds: progress, fraction: frac, autoplay: currentAutoplay))
+            log(progress < Taste.earlySkipSeconds ? "skipped_early" : "skipped", frac: frac, item: cur)
         case .skipped: log("skipped_unheard", item: cur)
         case .rejected: break
         case .switched: log("switched_away", song: id, frac: frac)
         }
         if reason == .completed || reason == .skipped { history.append(cur); if history.count > 30 { history.removeFirst() } }
-        profile.recent.append(id)
-        if profile.recent.count > 600 { profile.recent.removeFirst(200) }
-        noteTasteChange()
+        tasteChanged()
         scheduleSave()
     }
 
     func learn(_ item: QueueItem, _ signal: PlaybackSignal) {
-        profile.learn(features(for: item), signal: signal, encoder: encoder, gate: learningGate)
+        taste.record(features(for: item), signal, encoder: encoder, learning: !settings.personalizationPaused)
     }
 
     func setSleepTimer(_ timer: SleepTimer) { sleep.set(timer) }

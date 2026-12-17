@@ -17,7 +17,6 @@ struct InterfaceSettingsView: View {
 
             Section {
                 Toggle("Haptics", isOn: $model.settings.haptics)
-                NavigationLink("Swipe actions") { SwipeSettingsView() }
             }
         }
         .navigationTitle("Interface").navigationBarTitleDisplayMode(.inline)

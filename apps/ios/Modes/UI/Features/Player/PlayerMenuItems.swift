@@ -8,7 +8,7 @@ struct PlayerMenuItems: View {
     let onFeedback: () -> Void
 
     var body: some View {
-        Button("Suggest less", systemImage: "hand.thumbsdown") { onFeedback(); model.feedback(.suggestLess) }
+        Button("Suggest Less", systemImage: "hand.thumbsdown") { onFeedback(); model.feedback(.suggestLess) }
         SleepTimerMenu()
         if let item { share(item) }
     }

@@ -5,7 +5,7 @@ enum Feedback: String {
     case suggestLess, favorite
 
     var title: String {
-        switch self { case .suggestLess: "Suggest less"; case .favorite: "Favorite" }
+        switch self { case .suggestLess: "Suggest Less"; case .favorite: "Favorite" }
     }
 }
 
@@ -21,15 +21,12 @@ extension AppModel {
             flash("Removed from Favorites"); log("unfavorite", song: cur.id)
         case .favorite:
             setFavorite(cur, true, heard: true)
-            flash("Added to Favorites")
+            flash("Added to Favorites"); log("favorite", item: cur)
         case .suggestLess:
-
             learn(cur, .rejected)
             log("suggest_less", item: cur); flash("You’ll hear less like this")
             advance(.rejected)
-            return
         }
-        log("feedback_\(f.rawValue)", song: cur.id)
         scheduleSave()
     }
 
@@ -45,19 +42,15 @@ extension AppModel {
 
     @discardableResult
     private func setFavorite(_ item: QueueItem, _ favorite: Bool, heard: Bool) -> Bool {
-        let changed = FavoriteAction.set(favorite, item: libraryItem(for: item), song: heard ? features(for: item) : nil, encoder: encoder,
-                                         library: &library, profile: &profile, gate: learningGate)
+        let changed = FavoriteAction.set(favorite, item: libraryItem(for: item), song: features(for: item), heard: heard,
+                                         encoder: encoder, library: &library, taste: &taste,
+                                         learning: !settings.personalizationPaused)
         guard changed else { return false }
         AppLog.info("library", "\(favorite ? "favorite" : "unfavorite") \(item.id)")
-        noteTasteChange()
+        tasteChanged()
         if current != nil { Task { await rebuildUpNext() } }
         scheduleSave()
         return true
-    }
-
-    func reconcileLikes() {
-        profile.liked = []
-        for item in library.favorites.reversed() { profile.setLiked(item.id, true) }
     }
 
     func clearRecents() {
@@ -66,13 +59,12 @@ extension AppModel {
     }
 
     private func recordUndo(_ name: String, rejected: QueueItem?) {
-        undoStack.push(UndoEntry(label: "Undo \(name)", snapshot: PersonalizedSnapshot(profile),
-                                 favorites: library.favorites, rejected: rejected))
+        undoStack.push(UndoEntry(label: "Undo \(name)", taste: taste, favorites: library.favorites, rejected: rejected))
     }
 
     func undo() {
         guard let entry = undoStack.take() else { return }
-        entry.snapshot.restore(into: &profile)
+        taste = entry.taste
         library.favorites = entry.favorites
         if let rejected = entry.rejected {
             listenerQueue.prepend(rejected)
@@ -85,10 +77,11 @@ extension AppModel {
     }
 
     func resetProfile() {
-        profile = PersonalizedProfile()
+        let previous = taste
+        taste = Taste()
         for item in library.favorites.reversed() {
-            profile.setLiked(item.id, true)
-            profile.learn(songItem(for: .library(item)).song, signal: .favorite, encoder: encoder, gate: LearningGate())
+            let song = previous.songs[item.id] ?? songItem(for: .library(item)).song
+            taste.record(song, .favorite, encoder: encoder)
         }
         invalidateRanking()
         log("profile_reset")
@@ -99,10 +92,12 @@ extension AppModel {
     func resetEverything() {
         stopPlayback()
         library = LibraryState()
-        profile = PersonalizedProfile()
+        taste = Taste()
         homeSlate = []
-        homeReasons = []
-        modelStats = nil
+        recentStarts = []
+        retrievalRevision += 1
+        poolAt = .distantPast
+        Task { await engine.clear() }
         invalidateRanking()
         try? FileManager.default.removeItem(at: Self.eventsURL)
         saveNow()

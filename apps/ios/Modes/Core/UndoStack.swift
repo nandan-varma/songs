@@ -4,7 +4,7 @@ import Observation
 
 struct UndoEntry {
     let label: String
-    let snapshot: PersonalizedSnapshot
+    let taste: Taste
     let favorites: [LibraryItem]
     let rejected: QueueItem?
 }

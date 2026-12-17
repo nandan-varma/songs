@@ -10,7 +10,6 @@ enum Appearance: String, Codable, CaseIterable {
 struct AppSettings: Codable, Equatable {
     var languages: [String] = []
     var personalizationPaused = false
-    var showWhy = true
     var wifiQuality = QualityPreference.high
     var cellularQuality = QualityPreference.normal
     var dataSaver = false
@@ -30,7 +29,6 @@ struct AppSettings: Codable, Equatable {
         }
         languages = value(.languages, languages)
         personalizationPaused = value(.personalizationPaused, personalizationPaused)
-        showWhy = value(.showWhy, showWhy)
         wifiQuality = value(.wifiQuality, wifiQuality)
         cellularQuality = value(.cellularQuality, cellularQuality)
         dataSaver = value(.dataSaver, dataSaver)

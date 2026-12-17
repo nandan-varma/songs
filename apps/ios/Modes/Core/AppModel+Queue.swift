@@ -3,6 +3,7 @@ import ModesCore
 
 extension AppModel {
     func playSong(_ source: SongReference, in context: [SongReference] = []) {
+        playRequest += 1
         let item = songItem(for: source)
         adopt(source)
         if resolved[item.id] != nil { playPrepared(item, after: context) } else { resolveThenPlay(item, after: context) }
@@ -34,14 +35,17 @@ extension AppModel {
 
     private func resolveThenPlay(_ item: QueueItem, after context: [SongReference]) {
         AppLog.info("library", "resolve then play \(item.id)")
+        let request = playRequest
         Task {
             do {
+                let revision = retrievalRevision
                 guard let audio = try await SaavnAPI.resolve(ids: [item.id], delivery: delivery)[item.id] else {
                     flash("Can’t play that song right now"); return
                 }
                 var playable = item
                 if playable.song.image == nil { playable.song.image = audio.image }
-                resolved[item.id] = audio
+                if revision == retrievalRevision { resolved[item.id] = audio }
+                guard request == playRequest else { return }
                 playPrepared(playable, after: context)
             } catch {
                 AppLog.error("network", "resolve failed for \(item.id): \(error)")
@@ -63,11 +67,12 @@ extension AppModel {
         flash(last ? "Adding to play last…" : "Adding to Up next…")
         Task {
             do {
+                let revision = retrievalRevision
                 guard let audio = try await SaavnAPI.resolve(ids: [item.id], delivery: delivery)[item.id] else {
                     flash("Can’t play that song right now"); return
                 }
                 guard generation == listenerQueue.clearGeneration else { return }
-                resolved[item.id] = audio
+                if revision == retrievalRevision { resolved[item.id] = audio }
                 enqueue(item, position: position, last: last)
             } catch {
                 guard generation == listenerQueue.clearGeneration else { return }
@@ -78,8 +83,7 @@ extension AppModel {
     }
 
     private func enqueue(_ item: QueueItem, position: Int?, last: Bool) {
-        var queued = item
-        queued.why = "You queued this"
+        let queued = item
         if last {
             listenerQueue.appendLast(queued)
             upNext.removeAll { $0.id == queued.id }
@@ -99,7 +103,7 @@ extension AppModel {
         resolvingIDs.formUnion(ids)
         Task {
             defer { resolvingIDs.subtract(ids) }
-            let delivery = delivery
+            let delivery = delivery, revision = retrievalRevision
 
             await withTaskGroup(of: [String: Resolved].self) { group in
                 for id in ids {
@@ -108,7 +112,7 @@ extension AppModel {
                         catch { AppLog.error("network", "prefetch failed for \(id): \(error)"); return [:] }
                     }
                 }
-                for await got in group { resolved.merge(got) { _, new in new } }
+                for await got in group where revision == retrievalRevision { resolved.merge(got) { _, new in new } }
             }
         }
     }

@@ -14,9 +14,6 @@ struct AboutView: View {
                 if let source = URL(string: "https://github.com/nandan-varma/songs") { Link("Source code", destination: source) }
                 NavigationLink("Acknowledgements") { AcknowledgementsView() }
             }
-            Section("Developer") {
-                NavigationLink("Model statistics") { ModelStatsView() }
-            }
         }
         .navigationTitle("About").navigationBarTitleDisplayMode(.inline)
     }

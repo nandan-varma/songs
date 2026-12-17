@@ -5,12 +5,7 @@ struct SongRow: View {
     enum Leading { case artwork, track(Int) }
 
     @Environment(AppModel.self) private var model
-    @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.dynamicTypeSize) private var typeSize
-    @AppStorage(SongSwipePreference.enabled) private var swipesEnabled = true
-    @AppStorage(SongSwipePreference.leading) private var leading = SongSwipeAction.favorite
-    @AppStorage(SongSwipePreference.trailing) private var trailing = SongSwipeAction.playNext
-    @AppStorage(SongSwipePreference.fullSwipe) private var fullSwipe = true
     @State private var actionTick = 0
     @State private var addingToPlaylist = false
 
@@ -58,8 +53,12 @@ struct SongRow: View {
                 .contentShape(.rect)
                 .accessibilityLabel("Options for \(display.title)")
         }
-        .swipeActions(edge: layoutDirection == .leftToRight ? .leading : .trailing, allowsFullSwipe: fullSwipe) { swipeButton(leading, item: item) }
-        .swipeActions(edge: layoutDirection == .leftToRight ? .trailing : .leading, allowsFullSwipe: fullSwipe) { swipeButton(trailing, item: item) }
+        .swipeActions(edge: .leading) {
+            Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { playNext() }.tint(.orange)
+        }
+        .swipeActions(edge: .trailing) {
+            Button("Add to Playlist", systemImage: "text.badge.plus") { addingToPlaylist = true }.tint(.purple)
+        }
         .contextMenu { menuActions(for: item) } preview: { SongPreview(url: model.artURL(item), display: display) }
         .sheet(isPresented: $addingToPlaylist) { PlaylistPicker(source: source) }
         .haptic(.selection, trigger: actionTick)
@@ -100,11 +99,11 @@ struct SongRow: View {
 
     @ViewBuilder private func menuActions(for item: QueueItem) -> some View {
         Section {
-            Button("Play Next", systemImage: SongSwipeAction.playNext.icon) { perform(.playNext) }
+            Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { playNext() }
             Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") { model.queueSongLast(source) }
         }
         Section {
-            Button(favoriteTitle(item), systemImage: model.isFavorite(item) ? "heart.slash" : "heart") { perform(.favorite) }
+            Button(favoriteTitle(item), systemImage: model.isFavorite(item) ? "heart.slash" : "heart") { actionTick += 1; model.toggleSongFavorite(source) }
             Button("Add to Playlist…", systemImage: "text.badge.plus") { addingToPlaylist = true }
         }
         Section {
@@ -120,24 +119,11 @@ struct SongRow: View {
         }
     }
 
-    @ViewBuilder private func swipeButton(_ action: SongSwipeAction, item: QueueItem) -> some View {
-        if swipesEnabled, action != .none {
-            Button(action == .favorite ? favoriteTitle(item) : action.title,
-                   systemImage: action == .favorite && model.isFavorite(item) ? "heart.slash" : action.icon) { perform(action) }
-                .tint(action.tint)
-        }
-    }
-
     private func favoriteTitle(_ item: QueueItem) -> String { model.isFavorite(item) ? "Remove from Favorites" : "Favorite" }
 
-    private func perform(_ action: SongSwipeAction) {
+    private func playNext() {
         actionTick += 1
-        switch action {
-        case .favorite: model.toggleSongFavorite(source)
-        case .playNext: model.queueSongNext(source)
-        case .playNow: model.playSong(source, in: context)
-        case .none: break
-        }
+        model.queueSongNext(source)
     }
 }
 

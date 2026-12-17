@@ -8,11 +8,6 @@ struct PlayerView: View {
     @State private var showLyrics = false
     @State private var favoriteTick = 0
     @State private var feedbackTick = 0
-    @State private var reveal = SwipeReveal()
-    @State private var hintDismissed = false
-    @State private var quietSwap = false
-    @AppStorage("hint.swipedLike") private var likedBySwipe = false
-    @AppStorage("hint.swipedDislike") private var dislikedBySwipe = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title) private var sideIcon = 34
@@ -30,7 +25,7 @@ struct PlayerView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background { PlayerBackground(reveal: reveal) }
+            .background { PlayerBackground() }
             .overlay(alignment: .bottom) { ToastView(text: model.toast).padding(.bottom, 24) }
         }
         .environment(\.colorScheme, .dark)
@@ -96,7 +91,7 @@ struct PlayerView: View {
 
     private func artworkStage(_ item: QueueItem?, side: CGFloat) -> some View {
         let forward = model.lastMoveForward
-        let slide: AnyTransition = (quietSwap || reduceMotion) ? .opacity
+        let slide: AnyTransition = reduceMotion ? .opacity
             : .asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
                           removal: .move(edge: forward ? .leading : .trailing).combined(with: .opacity))
         return ZStack {
@@ -107,45 +102,16 @@ struct PlayerView: View {
         .frame(width: side, height: side)
         .popupTransitionTarget()
         .scaleEffect(model.isPlaying || reduceMotion ? 1 : PlayerLayout.pausedScale)
-        .overlay(alignment: .bottom) { if showHint { swipeHint.padding(.bottom, 10).transition(.opacity) } }
         .frame(maxWidth: .infinity)
         .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.25), value: model.isPlaying)
         .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.12), value: item?.id)
-        .coverSwipe(reveal: reveal, itemID: item?.id ?? "none",
-                    onBegin: { withAnimation(.easeOut(duration: 0.25)) { hintDismissed = true } },
-                    onWillDislike: { quietSwap = true },
-                    onCommit: commit)
-        .onTapGesture(count: 2) { favorite() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Album art")
         .accessibilityAddTraits(.isImage)
         .accessibilityAction(named: "Favorite") { favorite() }
-        .accessibilityAction(named: "Suggest less") { model.feedback(.suggestLess) }
+        .accessibilityAction(named: "Suggest Less") { model.feedback(.suggestLess) }
         .accessibilityAction(named: "Next song") { model.skip() }
         .accessibilityAction(named: "Previous song") { model.previous() }
-    }
-
-    private var showHint: Bool { !hintDismissed && !(likedBySwipe && dislikedBySwipe) }
-
-    private var swipeHint: some View {
-        Text("Swipe the cover — right to love, left to suggest less")
-            .font(.caption.weight(.medium)).multilineTextAlignment(.center).captionBlock()
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(.ultraThinMaterial, in: .rect(cornerRadius: 14, style: .continuous))
-            .padding(.horizontal, 10)
-            .accessibilityHidden(true)
-    }
-
-    private func commit(_ action: SwipeAction) {
-        switch action {
-        case .like:
-            likedBySwipe = true
-            if !model.isFavorite(model.current) { favoriteTick += 1; model.feedback(.favorite) }
-        case .dislike:
-            dislikedBySwipe = true
-            model.feedback(.suggestLess)
-            Task { try? await Task.sleep(for: .seconds(2)); quietSwap = false }
-        }
     }
 
     private func titleRow(_ item: QueueItem?) -> some View {
@@ -209,7 +175,6 @@ struct PlayerView: View {
         }
         .frame(width: width, height: 28)
         .accessibilityElement(children: .contain)
-        .dimmedByReveal(reveal)
     }
 
     private func bottomRow(width: CGFloat) -> some View {
@@ -222,7 +187,6 @@ struct PlayerView: View {
             rowButton("Up next", "list.bullet", active: showQueue, enabled: true) { showQueue = true }
                 .frame(width: cell)
         }
-        .dimmedByReveal(reveal)
     }
 
     private func rowButton(_ title: String, _ icon: String, active: Bool, enabled: Bool,
@@ -259,7 +223,6 @@ private struct CoverTile: View {
 private struct PlayerBackground: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let reveal: SwipeReveal
 
     private static let points: [SIMD2<Float>] = [
         [0, 0], [0.5, 0], [1, 0], [0, 0.5], [0.5, 0.5], [1, 0.5], [0, 1], [0.5, 1], [1, 1],
@@ -269,10 +232,7 @@ private struct PlayerBackground: View {
         let palette = model.settings.tintedPlayer && model.artPalette.count == 9
             ? model.artPalette.map { UIImage.playerTint(from: $0) }
             : Array(repeating: Color(white: 0.12), count: 9)
-        ZStack {
-            MeshGradient(width: 3, height: 3, points: Self.points, colors: palette)
-            SwipeBackdrop(reveal: reveal)
-        }
+        MeshGradient(width: 3, height: 3, points: Self.points, colors: palette)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .ignoresSafeArea()

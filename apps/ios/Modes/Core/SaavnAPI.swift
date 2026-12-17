@@ -105,6 +105,22 @@ enum SaavnAPI {
         }
     }
 
+    struct Recommendations: Sendable {
+        let songs: [String: [Hit]]
+        let artists: [String: [Hit]]
+    }
+
+    static func recommend(songs: [String], artists: [String], delivery: Delivery) async throws -> Recommendations {
+        var query = [URLQueryItem(name: "limit", value: "20")]
+        if !songs.isEmpty { query.append(URLQueryItem(name: "songs", value: songs.joined(separator: ","))) }
+        if !artists.isEmpty { query.append(URLQueryItem(name: "artists", value: artists.joined(separator: ","))) }
+        let payload = try required(try await get("/api/recommend", query) as RecommendPayload?)
+        func hits(_ lists: [String: [SongPayload]]?) -> [String: [Hit]] {
+            (lists ?? [:]).mapValues { $0.compactMap { $0.hit(delivery: delivery) } }
+        }
+        return Recommendations(songs: hits(payload.songs), artists: hits(payload.artists))
+    }
+
     static let pageSize = 25
     static let overviewLimit = 6
 

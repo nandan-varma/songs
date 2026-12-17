@@ -10,27 +10,26 @@ struct ListeningSettingsView: View {
             Section {
                 LanguageChips(selected: languages).padding(.vertical, 4)
             } header: { Text("Languages") } footer: {
-                Text("Recommendations only come from these languages. Changing them filters what you hear; it does not reset what the profile has learned.")
+                Text("Recommendations only come from these languages. Changing them filters what you hear; it does not reset what has been learned.")
             }
 
             Section {
-                Toggle("Pause personalization", isOn: $model.settings.personalizationPaused)
-                Toggle("Show why a song was picked", isOn: $model.settings.showWhy)
+                Toggle("Pause Personalization", isOn: $model.settings.personalizationPaused)
             } footer: {
-                Text("Pausing stops learning from playback and favorites. “Suggest less” still hides songs.")
+                Text("Pausing stops learning from what you play and favorite. Suggest Less still hides songs.")
             }
 
             Section {
                 Button("Reset what it learned", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Starts the profile over and uses your favorites as the first evidence.")
+                Text("Starts over and uses your favorites as the first evidence.")
             }
         }
         .navigationTitle("Listening").navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Reset what it learned?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Reset", role: .destructive) { model.resetProfile() }
         } message: {
-            Text("The profile starts fresh and your favorites are used again as likes. Favorites and history stay.")
+            Text("Recommendations start fresh from your favorites. Favorites and history stay.")
         }
     }
 

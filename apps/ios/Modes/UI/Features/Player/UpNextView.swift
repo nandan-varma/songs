@@ -16,7 +16,7 @@ struct UpNextView: View {
                     let context = queue.map { SongReference.queued($0) }
                     List {
                         ForEach(queue) { item in
-                            SongRow(source: .queued(item), context: context, detail: model.settings.showWhy ? item.why : nil)
+                            SongRow(source: .queued(item), context: context)
                         }
                     }
                     .musicListStyle()

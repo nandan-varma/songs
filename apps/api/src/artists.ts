@@ -137,6 +137,20 @@ async function getArtist(
 	return artist;
 }
 
+export async function artistTopSongs(id: string, limit: number) {
+	const call = "artist.getArtistMoreSong";
+	const data = await jiosaavn(call, {
+		artistId: id,
+		page: 0,
+		category: "popularity",
+		sort_order: "desc",
+	});
+	return parseUpstream(topSongsSchema, data, call).topSongs.songs.slice(
+		0,
+		limit,
+	);
+}
+
 export const artists = new Hono()
 	.get("/", query(z.intersection(byIdOrLink("artist"), listing)), async (c) => {
 		const q = c.req.valid("query");

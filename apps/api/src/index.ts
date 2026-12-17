@@ -6,6 +6,7 @@ import { artists } from "./artists.js";
 import { browse } from "./browse.js";
 import { download } from "./download.js";
 import { playlists } from "./playlists.js";
+import { recommend } from "./recommend.js";
 import { search } from "./search.js";
 import { songs } from "./songs.js";
 
@@ -20,6 +21,7 @@ const app = new Hono()
 	)
 	.use(async (c, next) => {
 		await next();
+		if (c.res.headers.has("Cache-Control")) return;
 		if (c.res.ok) {
 			c.header("Cache-Control", "s-maxage=300, stale-while-revalidate");
 		} else if (c.res.status === 404) {
@@ -32,6 +34,7 @@ const app = new Hono()
 	.route("/artists", artists)
 	.route("/playlists", playlists)
 	.route("/search", search)
+	.route("/recommend", recommend)
 	.route("/", browse);
 
 app.notFound((c) =>

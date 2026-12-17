@@ -496,3 +496,47 @@ describe("errors", () => {
 		expect(status).toBe(502);
 	});
 });
+
+describe("recommend", () => {
+	it("batches suggestions per seed song and top songs per artist", async () => {
+		const requests = mockUpstream({
+			"reco.getreco": fixture("reco"),
+			"artist.getArtistMoreSong": fixture("artist-songs"),
+		});
+
+		const { status, body } = await get(
+			"/api/recommend?songs=3IoDK8qI,3IoDK8qI&artists=464932&limit=1",
+		);
+
+		expect(status).toBe(200);
+		const data = body.data as {
+			songs: Record<string, unknown[]>;
+			artists: Record<string, unknown[]>;
+		};
+		expect(Object.keys(data.songs)).toEqual(["3IoDK8qI"]);
+		expect(data.songs["3IoDK8qI"]).toHaveLength(1);
+		expect(data.artists["464932"]).toHaveLength(1);
+		expect(requests).toHaveLength(2);
+		expect(
+			requests
+				.find((r) => r.searchParams.get("__call") === "reco.getreco")
+				?.searchParams.get("ctx"),
+		).toBe("android");
+	});
+
+	it("rejects an empty request and fails when every upstream call fails", async () => {
+		mockUpstream({});
+		expect((await get("/api/recommend")).status).toBe(400);
+		expect((await get("/api/recommend?songs=a")).status).toBe(502);
+	});
+
+	it("does not cache a partial answer", async () => {
+		mockUpstream({ "reco.getreco": fixture("reco") });
+		const { status, headers, body } = await get(
+			"/api/recommend?songs=3IoDK8qI&artists=464932",
+		);
+		expect(status).toBe(200);
+		expect(headers.get("cache-control")).toBe("no-store");
+		expect(Object.keys((body.data as { artists: object }).artists)).toEqual([]);
+	});
+});

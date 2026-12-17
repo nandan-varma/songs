@@ -103,6 +103,16 @@ async function getSongs(call: string, params: Record<string, string>) {
 
 const byIds = (ids: string) => getSongs("song.getDetails", { pids: ids });
 
+export async function suggestionsFor(id: string, limit: number) {
+	const data = await jiosaavn("reco.getreco", { pid: id }, "android");
+	const recommended = parseUpstream(
+		z.record(z.string(), songList("reco.getreco")),
+		data,
+		"reco.getreco",
+	);
+	return (recommended[id] ?? []).slice(0, limit);
+}
+
 export const songs = new Hono()
 	.get(
 		"/",
@@ -124,17 +134,10 @@ export const songs = new Hono()
 		c.json({ success: true as const, data: await byIds(c.req.param("id")) }),
 	)
 	.get("/:id/suggestions", query(z.object({ limit: count(10) })), async (c) => {
-		const id = c.req.param("id");
 		const { limit } = c.req.valid("query");
-		const data = await jiosaavn("reco.getreco", { pid: id }, "android");
-		const recommended = parseUpstream(
-			z.record(z.string(), songList("reco.getreco")),
-			data,
-			"reco.getreco",
-		);
 		return c.json({
 			success: true as const,
-			data: (recommended[id] ?? []).slice(0, limit),
+			data: await suggestionsFor(c.req.param("id"), limit),
 		});
 	})
 	.get("/:id/lyrics", async (c) => {

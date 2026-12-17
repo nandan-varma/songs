@@ -34,7 +34,8 @@ function cacheable(response: Response): boolean {
 	return (
 		(response.status === 200 || response.status === 404) &&
 		(response.headers.get("content-type") ?? "").includes("application/json") &&
-		response.headers.has("cache-control")
+		response.headers.has("cache-control") &&
+		!(response.headers.get("cache-control") ?? "").includes("no-store")
 	);
 }
 

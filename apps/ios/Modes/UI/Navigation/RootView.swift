@@ -21,8 +21,8 @@ struct MainTabs: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            Tab("Listen now", systemImage: "play.circle.fill", value: AppTab.home) { HomeView() }
-            Tab("Library", systemImage: "heart.text.square", value: AppTab.library) { LibraryView() }
+            Tab("Listen Now", systemImage: "play.circle.fill", value: AppTab.home) { HomeView() }
+            Tab("Library", systemImage: "square.stack.fill", value: AppTab.library) { LibraryView() }
             Tab(value: AppTab.search, role: .search) { SearchView() }
         }
         .tabBarMinimizeBehavior(.onScrollDown)

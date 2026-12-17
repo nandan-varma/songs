@@ -68,7 +68,7 @@ private struct PopupBarButtons: View {
         HStack(spacing: 0) {
             Button(action: togglePlay) {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: showsNext ? 20 : 17, weight: .semibold))
+                    .font(.system(size: showsNext ? 17 : 15, weight: .semibold))
                     .frame(width: showsNext ? 44 : 36, height: 44)
                     .contentShape(.rect)
             }
@@ -77,7 +77,7 @@ private struct PopupBarButtons: View {
             if showsNext {
                 Button(action: next) {
                     Image(systemName: "forward.fill")
-                        .font(.system(size: showsNext ? 20 : 17, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .frame(width: showsNext ? 44 : 36, height: 44)
                         .contentShape(.rect)
                 }

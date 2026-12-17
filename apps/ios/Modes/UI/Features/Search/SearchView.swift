@@ -10,18 +10,15 @@ struct SearchView: View {
     @State private var attempt = 0
 
     var body: some View {
-        NavigationStack {
+        RootStack {
             content
                 .navigationTitle("Search")
-                .navigationBarTitleDisplayMode(.inline)
-                .searchable(text: $query, prompt: "Songs, albums, artists")
+                .navigationSubtitle(subtitle)
                 .searchScopes($scope, activation: .onTextEntry) {
                     ForEach(SearchScope.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .searchSuggestions { recents }
                 .onSubmit(of: .search) { model.rememberSearch(query) }
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { SettingsButton() } }
-                .musicRoutes()
                 .task(id: query) {
                     guard let text = SearchQuery.normalized(query) else { settled = nil; return }
                     guard text != settled else { return }
@@ -33,6 +30,11 @@ struct SearchView: View {
                     await overview.reload(settled, delivery: model.delivery)
                 }
         }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs, albums, artists")
+    }
+
+    private var subtitle: String {
+        (["Trending"] + model.settings.languages.map(\.capitalized)).joined(separator: " · ")
     }
 
     @ViewBuilder private var content: some View {
@@ -65,7 +67,7 @@ struct SearchView: View {
                 }
             } header: {
                 HStack {
-                    Text("Recent searches")
+                    Text("Recently Searched")
                     Spacer()
                     Button("Clear") { model.clearRecentSearches() }.font(.subheadline)
                 }
@@ -83,53 +85,40 @@ private struct OverviewList: View {
         let context = results.songs.map { SongReference.hit($0) }
         List {
             if let top = overview.top {
-                Section("Top result") { TopResultRow(top: top, songs: results.songs, context: context) }
+                SectionHeading(title: "Top Result").listRowSeparator(.hidden)
+                TopResultRow(top: top, songs: results.songs, context: context)
             }
             if !results.songs.isEmpty {
-                Section { ForEach(results.songs) { SongListRow(source: .hit($0), context: context) } }
-                    header: { header("Songs", .songs, results.songs.count) }
-            }
-            if !results.albums.isEmpty {
-                Section {
-                    ForEach(results.albums) { album in
-                        NavigationLink(value: MusicRoute.album(album.id)) {
-                            CollectionRow(imageURL: album.image, title: album.name, subtitle: album.subtitle ?? "")
-                        }
-                    }
-                } header: { header("Albums", .albums, results.albums.count) }
+                heading("Songs", .songs, results.songs.count)
+                ForEach(results.songs) { SongRow(source: .hit($0), context: context) }
             }
             if !results.artists.isEmpty {
-                Section {
-                    ForEach(results.artists) { artist in
-                        NavigationLink(value: MusicRoute.artist(artist.id)) {
-                            CollectionRow(imageURL: artist.image, title: artist.name, subtitle: artist.roles.first ?? "", round: true)
-                        }
-                    }
-                } header: { header("Artists", .artists, results.artists.count) }
+                heading("Artists", .artists, results.artists.count)
+                ForEach(results.artists) { artist in
+                    CollectionRow(route: .artist(artist.id), imageURL: artist.image, title: artist.name,
+                                  subtitle: artist.roles.first?.capitalized ?? "Artist", round: true)
+                }
+            }
+            if !results.albums.isEmpty {
+                heading("Albums", .albums, results.albums.count)
+                ForEach(results.albums) { album in
+                    CollectionRow(route: .album(album.id), imageURL: album.image, title: album.name, subtitle: album.byline)
+                }
             }
             if !results.playlists.isEmpty {
-                Section {
-                    ForEach(results.playlists) { playlist in
-                        NavigationLink(value: MusicRoute.playlist(playlist.id)) {
-                            CollectionRow(imageURL: playlist.image, title: playlist.name, subtitle: playlist.subtitle ?? "")
-                        }
-                    }
-                } header: { header("Playlists", .playlists, results.playlists.count) }
+                heading("Playlists", .playlists, results.playlists.count)
+                ForEach(results.playlists) { playlist in
+                    CollectionRow(route: .playlist(playlist.id), imageURL: playlist.image, title: playlist.name,
+                                  subtitle: playlist.subtitle ?? "")
+                }
             }
         }
         .musicListStyle()
     }
 
-    @ViewBuilder private func header(_ title: String, _ scope: SearchScope, _ count: Int) -> some View {
-        HStack {
-            Text(title).font(.title3.bold()).foregroundStyle(.primary).textCase(nil)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            if count >= SaavnAPI.overviewLimit {
-                NavigationLink("See all", value: SearchRoute(scope: scope, query: query))
-                    .font(.subheadline).textCase(nil)
-            }
-        }
+    private func heading(_ title: String, _ scope: SearchScope, _ count: Int) -> some View {
+        SectionHeading(title: title, destination: count >= SaavnAPI.overviewLimit ? SearchRoute(scope: scope, query: query) : nil)
+            .listRowSeparator(.hidden)
     }
 }
 
@@ -140,13 +129,12 @@ private struct TopResultRow: View {
 
     var body: some View {
         if top.kind == .song, let hit = songs.first(where: { $0.song.id == top.id }) {
-            SongListRow(source: .hit(hit), context: context)
+            SongRow(source: .hit(hit), context: context)
         } else if let route {
-            NavigationLink(value: route) {
-                CollectionRow(imageURL: top.image, title: top.name,
-                              subtitle: [top.kind.rawValue.capitalized, top.subtitle].compactMap { $0 }.joined(separator: " · "),
-                              round: top.kind == .artist)
-            }
+            CollectionRow(route: route, imageURL: top.image, title: top.name,
+                          subtitle: [top.kind.rawValue.capitalized, top.subtitle].compactMap { $0 }.filter { !$0.isEmpty }
+                              .joined(separator: " · "),
+                          round: top.kind == .artist)
         }
     }
 

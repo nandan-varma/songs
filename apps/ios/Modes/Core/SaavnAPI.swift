@@ -1,4 +1,5 @@
 import Foundation
+import ModesCore
 
 enum SaavnAPI {
     static let baseURL = "https://saavn-api.nandanvarma.com"
@@ -147,6 +148,6 @@ enum SaavnAPI {
         let text = try required(payload).lyrics
             .replacingOccurrences(of: "<br>", with: "\n").replacingOccurrences(of: "<br/>", with: "\n")
             .replacingOccurrences(of: "<br />", with: "\n")
-        return text.htmlDecoded.trimmingCharacters(in: .whitespacesAndNewlines)
+        return DisplayText.decodeEntities(text).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

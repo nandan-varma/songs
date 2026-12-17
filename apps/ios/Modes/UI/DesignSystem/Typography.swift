@@ -2,6 +2,7 @@ import SwiftUI
 extension Font {
     static let rowTitle = Font.body
     static let rowSubtitle = Font.subheadline
+    static let sectionTitle = Font.title3.bold()
     static let playerMeta = Font.footnote
     static let toastMessage = Font.footnote.weight(.semibold)
 }

@@ -9,6 +9,7 @@ struct LocalPlaylistView: View {
     @State private var renaming = false
     @State private var draftName = ""
     @State private var confirmDelete = false
+    @State private var showTitle = false
 
     private var playlist: LocalPlaylist? { model.playlists.first { $0.id == playlistID } }
 
@@ -17,10 +18,18 @@ struct LocalPlaylistView: View {
             if let playlist {
                 let context = playlist.songs.map { SongReference.library($0) }
                 List {
-                    Section {
+                    CollectionHeader(title: playlist.name, meta: playlist.songs.isEmpty ? "" : CollectionFooter.songs(playlist.songs.count),
+                                     context: context) {
+                        PlaylistArtwork(urls: playlist.songs.map(\.imageURL), radius: 0)
+                    }
+                    if playlist.songs.isEmpty {
+                        ContentUnavailableView("No Songs Yet", systemImage: "music.note.list",
+                                               description: Text("Add songs from any song’s ⋯ menu."))
+                            .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                    } else {
                         ForEach(playlist.songs) { item in
-                            SongListRow(source: .library(item), context: context)
-                                .swipeActions {
+                            SongRow(source: .library(item), context: context)
+                                .swipeActions(edge: .trailing) {
                                     Button("Remove", systemImage: "minus.circle", role: .destructive) {
                                         model.removeFromPlaylist(item.id, playlistID: playlistID)
                                     }
@@ -29,6 +38,7 @@ struct LocalPlaylistView: View {
                     }
                 }
                 .musicListStyle()
+                .collectionTitle(playlist.name, visible: $showTitle)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu("Playlist options", systemImage: "ellipsis") {
@@ -36,32 +46,22 @@ struct LocalPlaylistView: View {
                                 draftName = playlist.name
                                 renaming = true
                             }
-                            Button("Delete playlist", systemImage: "trash", role: .destructive) {
-                                confirmDelete = true
-                            }
+                            Button("Delete Playlist", systemImage: "trash", role: .destructive) { confirmDelete = true }
                         }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Play", systemImage: "play.fill") {
-                            guard let first = playlist.songs.first else { return }
-                            model.playSong(.library(first), in: context)
-                        }
-                        .disabled(playlist.songs.isEmpty)
                     }
                 }
-                .alert("Rename playlist", isPresented: $renaming) {
+                .alert("Rename Playlist", isPresented: $renaming) {
                     TextField("Name", text: $draftName)
                     Button("Save") { model.renamePlaylist(playlistID, to: draftName) }
                     Button("Cancel", role: .cancel) {}
                 }
                 .confirmationDialog("Delete this playlist?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                    Button("Delete", role: .destructive) { model.deletePlaylist(playlistID); dismiss() }
+                    Button("Delete Playlist", role: .destructive) { model.deletePlaylist(playlistID); dismiss() }
                 }
             } else {
-                ContentUnavailableView("Playlist not found", systemImage: "music.note.list")
+                ContentUnavailableView("Playlist Not Found", systemImage: "music.note.list")
             }
         }
-        .navigationTitle(playlist?.name ?? "Playlist")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

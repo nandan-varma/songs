@@ -48,9 +48,14 @@ extension SaavnAPI {
     struct Album: Sendable, Identifiable {
         let id: String
         let name: String
-        let subtitle: String?
+        let artist: String
+        let year: Int?
+        let language: String
         let image: URL?
         let songs: [Hit]
+
+        var byline: String { [artist, year.map(String.init)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ") }
+        var details: String { [language, year.map(String.init)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ") }
     }
 
     struct Playlist: Sendable, Identifiable {

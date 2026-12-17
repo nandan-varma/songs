@@ -12,24 +12,25 @@ struct PlaylistPicker: View {
     var body: some View {
         NavigationStack {
             List {
-                Button("New playlist", systemImage: "plus") { creating = true }
-                if !model.playlists.isEmpty {
-                    Section("Playlists") {
-                        ForEach(model.playlists) { playlist in
-                            Button {
-                                model.addToPlaylist(source, playlistID: playlist.id)
-                                dismiss()
-                            } label: {
-                                row(playlist)
-                            }
-                        }
+                Button { creating = true } label: {
+                    row(Color(.secondarySystemFill).overlay { Image(systemName: "plus").font(.title3.weight(.medium)).foregroundStyle(.tint) },
+                        title: "New Playlist…", subtitle: nil).foregroundStyle(.tint)
+                }
+                ForEach(model.playlists) { playlist in
+                    Button {
+                        model.addToPlaylist(source, playlistID: playlist.id)
+                        dismiss()
+                    } label: {
+                        row(PlaylistArtwork(urls: playlist.songs.map(\.imageURL), radius: 0),
+                            title: playlist.name, subtitle: CollectionFooter.songs(playlist.songs.count))
                     }
                 }
             }
-            .navigationTitle("Add to playlist")
+            .musicListStyle()
+            .navigationTitle("Add to Playlist")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .alert("New playlist", isPresented: $creating) {
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }
+            .alert("New Playlist", isPresented: $creating) {
                 TextField("Name", text: $name)
                 Button("Create") {
                     let id = model.createPlaylist(named: name)
@@ -42,11 +43,18 @@ struct PlaylistPicker: View {
         .presentationDetents([.medium, .large])
     }
 
-    private func row(_ playlist: LocalPlaylist) -> some View {
-        HStack {
-            Text(playlist.name)
-            Spacer()
-            Text("\(playlist.songs.count)").foregroundStyle(.secondary)
+    private func row(_ art: some View, title: String, subtitle: String?) -> some View {
+        HStack(spacing: MusicLayout.rowSpacing) {
+            art.frame(width: MusicLayout.rowArtwork, height: MusicLayout.rowArtwork)
+                .clipShape(.rect(cornerRadius: MusicLayout.artworkRadius, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.rowTitle).lineLimit(1)
+                if let subtitle { Text(subtitle).font(.rowSubtitle).foregroundStyle(.secondary) }
+            }
+            Spacer(minLength: 0)
         }
+        .padding(.vertical, MusicLayout.rowPadding)
+        .contentShape(.rect)
+        .musicRow()
     }
 }

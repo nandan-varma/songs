@@ -21,40 +21,30 @@ struct SearchBrowseView: View {
                 List { SkeletonRows() }.musicListStyle()
             } else if failed {
                 LoadFailedView { retry += 1 }
-            } else if sections.isEmpty {
-                ContentUnavailableView("No songs yet", systemImage: "music.note")
+            } else if sections.isEmpty, charts.isEmpty {
+                ContentUnavailableView("No Songs Yet", systemImage: "music.note")
             } else {
                 List {
-                    if !charts.isEmpty {
-                        Section("Charts") {
-                            ForEach(charts) { chart in
-                                NavigationLink(value: MusicRoute.chart(chart.id)) {
-                                    CollectionRow(imageURL: chart.image, title: chart.name,
-                                                  subtitle: chart.songCount.map { "\($0) songs" } ?? "")
-                                }
-                            }
-                        }
-                    }
                     ForEach(sections) { section in
                         let context = section.hits.map { SongReference.hit($0) }
-                        Section {
-                            ForEach(section.hits, id: \.song.id) { hit in
-                                SongListRow(source: .hit(hit), context: context)
-                            }
-                        } header: {
-                            SectionHeading(title: "Hot in \(section.language.capitalized)")
+                        SectionHeading(title: section.language.capitalized).listRowSeparator(.hidden)
+                        ForEach(section.hits) { SongRow(source: .hit($0), context: context) }
+                    }
+                    if !charts.isEmpty {
+                        SectionHeading(title: "Charts").listRowSeparator(.hidden)
+                        ForEach(charts) { chart in
+                            CollectionRow(route: .chart(chart.id), imageURL: chart.image, title: chart.name,
+                                          subtitle: chart.songCount.map { CollectionFooter.songs($0) } ?? "")
                         }
                     }
                 }
                 .musicListStyle()
             }
         }
-        .background(Color(.systemBackground))
-        .musicRoutes()
         .task(id: LoadKey(languages: model.settings.languages, delivery: model.delivery, retry: retry)) {
             await load()
         }
-        .task(id: "charts") {
+        .task(id: "charts|\(model.delivery)") {
             charts = (try? await SaavnAPI.charts(delivery: model.delivery)) ?? []
             ImagePipeline.shared.prefetch(charts.compactMap(\.image))
         }

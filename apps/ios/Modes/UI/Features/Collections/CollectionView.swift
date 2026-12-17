@@ -1,56 +1,16 @@
 import ModesCore
 import SwiftUI
 
-enum MusicRoute: Hashable {
-    case album(String)
-    case playlist(String)
-    case artist(String)
-    case chart(String)
-}
-
-struct SearchRoute: Hashable {
-    let scope: SearchScope
-    let query: String
-}
-
-extension View {
-    func musicRoutes() -> some View {
-        navigationDestination(for: MusicRoute.self) { CollectionView(route: $0) }
-            .navigationDestination(for: SearchRoute.self) {
-                SearchResultsList(scope: $0.scope, query: $0.query).navigationTitle($0.scope.title)
-            }
-    }
-}
-
-struct CollectionRow: View {
-    let imageURL: URL?
-    let title: String
-    let subtitle: String
-    var round = false
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Artwork(url: imageURL)
-                .frame(width: 52, height: 52)
-                .clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 10)))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.subheadline)
-                if !subtitle.isEmpty {
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-        }
-        .padding(.vertical, 3)
-    }
-}
-
 private struct CollectionDetail {
+    enum Kind { case album, playlist, artist, chart }
+
+    let kind: Kind
     let title: String
-    let subtitle: String
+    var subtitle = ""
+    var meta = ""
     let imageURL: URL?
     let songs: [SaavnAPI.Hit]
-    let albums: [SaavnAPI.Album]
-    var round = false
+    var albums: [SaavnAPI.Album] = []
 }
 
 struct CollectionView: View {
@@ -58,89 +18,81 @@ struct CollectionView: View {
     let route: MusicRoute
 
     @State private var detail: CollectionDetail?
-    @State private var loading = true
     @State private var failed = false
+    @State private var attempt = 0
+    @State private var showTitle = false
 
     var body: some View {
         Group {
             if let detail {
-                List {
-                    CollectionHeader {
-                        Artwork(url: detail.imageURL)
-                    } content: {
-                        Text(detail.title).font(.title2.bold())
-                        if !detail.subtitle.isEmpty {
-                            Text(detail.subtitle).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
-                    .listRowBackground(Color.clear)
-
-                    if !detail.albums.isEmpty {
-                        Section("Albums") {
-                            ForEach(detail.albums) { album in
-                                NavigationLink(value: MusicRoute.album(album.id)) {
-                                    CollectionRow(imageURL: album.image, title: album.name,
-                                                  subtitle: album.subtitle ?? "")
-                                }
-                            }
-                        }
-                    }
-
-                    Section("Songs") {
-                        let hits = detail.songs
-                        if hits.isEmpty {
-                            Text("No playable songs here.").foregroundStyle(.secondary)
-                        } else {
-                            let context = hits.map { SongReference.hit($0) }
-                            ForEach(hits, id: \.song.id) { hit in
-                                SongListRow(source: .hit(hit), context: context)
-                            }
-                        }
-                    }
-                }
-                .musicListStyle()
-            } else if loading {
-                List { SkeletonRows() }.musicListStyle()
+                content(detail)
+            } else if failed {
+                LoadFailedView { attempt += 1 }
             } else {
-                LoadFailedView { Task { await load() } }
+                List { SkeletonRows() }.musicListStyle()
             }
         }
-        .navigationTitle(detail?.title ?? "")
-        .navigationBarTitleDisplayMode(.inline)
-        .task(id: route) { await load() }
+        .background { ArtworkBackdrop(url: detail?.imageURL) }
+        .collectionTitle(detail?.title ?? "", visible: $showTitle)
+        .task(id: "\(route)|\(model.delivery)|\(attempt)") { await load() }
+    }
+
+    private func content(_ detail: CollectionDetail) -> some View {
+        let hits = detail.songs
+        let context = hits.map { SongReference.hit($0) }
+        return List {
+            CollectionHeader(title: detail.title, subtitle: detail.subtitle, meta: detail.meta,
+                             round: detail.kind == .artist, context: context) {
+                Artwork(url: detail.imageURL, radius: 0)
+            }
+            if hits.isEmpty {
+                Text("No playable songs here.").foregroundStyle(.secondary).musicRow().listRowSeparator(.hidden)
+            } else {
+                if detail.kind == .artist { SectionHeading(title: "Top Songs").listRowSeparator(.hidden) }
+                ForEach(Array(hits.enumerated()), id: \.element.id) { index, hit in
+                    SongRow(source: .hit(hit), context: context, style: detail.kind == .album ? .track(index + 1) : .artwork)
+                }
+            }
+            if !detail.albums.isEmpty {
+                SectionHeading(title: "Albums").listRowSeparator(.hidden)
+                ForEach(detail.albums) { album in
+                    CollectionRow(route: .album(album.id), imageURL: album.image, title: album.name, subtitle: album.byline)
+                }
+            }
+            if detail.kind != .artist, !hits.isEmpty {
+                CollectionFooter(text: CollectionFooter.songs(hits.count, seconds: hits.reduce(0) { $0 + $1.song.duration }))
+            }
+        }
+        .musicListStyle()
     }
 
     private func load() async {
-        loading = true
         failed = false
-        defer { loading = false }
         do {
+            let loaded: CollectionDetail
             switch route {
             case .album(let id):
                 let album = try await SaavnAPI.album(id: id, delivery: model.delivery)
-                detail = CollectionDetail(title: album.name, subtitle: album.subtitle ?? "",
-                                          imageURL: album.image, songs: album.songs, albums: [])
+                loaded = CollectionDetail(kind: .album, title: album.name, subtitle: album.artist, meta: album.details,
+                                          imageURL: album.image, songs: album.songs)
             case .playlist(let id):
                 let playlist = try await SaavnAPI.playlist(id: id, delivery: model.delivery)
-                detail = CollectionDetail(title: playlist.name, subtitle: "\(playlist.songs.count) songs",
-                                          imageURL: playlist.image, songs: playlist.songs, albums: [])
+                loaded = CollectionDetail(kind: .playlist, title: playlist.name, meta: playlist.subtitle ?? "",
+                                          imageURL: playlist.image, songs: playlist.songs)
             case .artist(let id):
                 let artist = try await SaavnAPI.artist(id: id, delivery: model.delivery)
-                detail = CollectionDetail(title: artist.name, subtitle: artist.roles.joined(separator: " · "),
-                                          imageURL: artist.image, songs: artist.songs, albums: artist.albums,
-                                          round: true)
+                loaded = CollectionDetail(kind: .artist, title: artist.name,
+                                          meta: artist.roles.map(\.capitalized).joined(separator: " · "),
+                                          imageURL: artist.image, songs: artist.songs, albums: artist.albums)
             case .chart(let id):
                 let chart = try await SaavnAPI.chart(id: id, delivery: model.delivery)
-                detail = CollectionDetail(title: chart.name, subtitle: "\(chart.songs.count) songs",
-                                          imageURL: chart.image, songs: chart.songs, albums: [])
+                loaded = CollectionDetail(kind: .chart, title: chart.name, meta: "Chart", imageURL: chart.image, songs: chart.songs)
             }
-            if let detail {
-                ImagePipeline.shared.prefetch(detail.songs.compactMap(\.song.image)
-                    + detail.albums.compactMap(\.image) + [detail.imageURL].compactMap { $0 })
-            }
+            detail = loaded
+            ImagePipeline.shared.prefetch(loaded.songs.compactMap(\.song.image) + loaded.albums.compactMap(\.image))
         } catch {
-            detail = nil
-            failed = true
+            guard !Task.isCancelled else { return }
+            if detail == nil { failed = true }
         }
     }
 }

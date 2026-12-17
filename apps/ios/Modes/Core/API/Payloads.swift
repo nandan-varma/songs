@@ -54,6 +54,15 @@ extension SaavnAPI {
         let all: [CreditPayload]?
     }
 
+    struct LossyInt: Decodable {
+        let value: Int?
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            value = (try? container.decode(Int.self)) ?? (try? container.decode(String.self)).flatMap { Int($0) }
+        }
+    }
+
     struct AlbumRefPayload: Decodable {
         let id: String?
         let name: String?
@@ -78,7 +87,9 @@ extension SaavnAPI {
     struct AlbumPayload: Decodable {
         let id: String
         let name: String?
-        let description: String?
+        let year: LossyInt?
+        let language: String?
+        let artists: ArtistsPayload?
         let image: [LinkPayload]?
         let songs: [SongPayload]?
     }
@@ -149,14 +160,17 @@ extension SaavnAPI.SongPayload {
 
 extension SaavnAPI.AlbumPayload {
     func album(delivery: Delivery) -> SaavnAPI.Album {
-        SaavnAPI.Album(id: id, name: (name ?? "").htmlDecoded, subtitle: description?.cleanedSubtitle,
+        let credited = artists?.primary?.isEmpty == false ? artists?.primary : artists?.all?.filter { $0.role == "music" }
+        let names = (credited ?? []).compactMap(\.name).joined(separator: ", ")
+        return SaavnAPI.Album(id: id, name: (name ?? "").displayText, artist: ArtistLine.compact(names),
+                       year: year?.value.flatMap { $0 > 0 ? $0 : nil }, language: (language ?? "").capitalized,
                        image: image?.artwork(delivery), songs: (songs ?? []).compactMap { $0.hit(delivery: delivery) })
     }
 }
 
 extension SaavnAPI.PlaylistPayload {
     func playlist(delivery: Delivery, songs collected: [SaavnAPI.SongPayload]? = nil) -> SaavnAPI.Playlist {
-        SaavnAPI.Playlist(id: id, name: (name ?? "").htmlDecoded, subtitle: description?.cleanedSubtitle,
+        SaavnAPI.Playlist(id: id, name: (name ?? "").displayText, subtitle: description?.cleanedSubtitle,
                           image: image?.artwork(delivery),
                           songs: (collected ?? songs ?? []).compactMap { $0.hit(delivery: delivery) })
     }
@@ -166,7 +180,7 @@ extension SaavnAPI.ArtistPayload {
     func artist(delivery: Delivery) -> SaavnAPI.Artist {
         let labels = [role, dominantType, type].compactMap { $0 }.filter { !$0.isEmpty }
         return SaavnAPI.Artist(
-            id: id ?? "", name: name.htmlDecoded, image: image?.artwork(delivery),
+            id: id ?? "", name: name.displayText, image: image?.artwork(delivery),
             roles: Array(Set(labels)).sorted(),
             songs: (topSongs ?? []).compactMap { $0.hit(delivery: delivery) },
             albums: (topAlbums ?? []).map { $0.album(delivery: delivery) })
@@ -189,13 +203,13 @@ extension SaavnAPI.TopPayload {
     func card(in results: SaavnAPI.SearchResults, delivery: Delivery) -> SaavnAPI.TopResult? {
         guard let id, let name, let kind = type.flatMap(SaavnAPI.TopResult.Kind.init(rawValue:)) else { return nil }
         if kind == .song, !results.songs.contains(where: { $0.song.id == id }) { return nil }
-        return SaavnAPI.TopResult(kind: kind, id: id, name: name.htmlDecoded, subtitle: subtitle?.htmlDecoded, image: image?.artwork(delivery))
+        return SaavnAPI.TopResult(kind: kind, id: id, name: name.displayText, subtitle: subtitle?.displayText, image: image?.artwork(delivery))
     }
 }
 
 extension SaavnAPI.ChartPayload {
     func chart(delivery: Delivery) -> SaavnAPI.Chart {
-        SaavnAPI.Chart(id: id, name: name.htmlDecoded, image: image?.artwork(delivery), songCount: songCount, songs: [])
+        SaavnAPI.Chart(id: id, name: name.displayText, image: image?.artwork(delivery), songCount: songCount, songs: [])
     }
 }
 
@@ -206,8 +220,10 @@ extension String {
             .replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">")
     }
 
+    var displayText: String { DisplayText.typographic(DisplayText.clean(self)) }
+
     fileprivate var cleanedSubtitle: String? {
-        let collapsed = split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return collapsed.isEmpty ? nil : collapsed.htmlDecoded
+        let text = displayText
+        return text.isEmpty ? nil : text
     }
 }

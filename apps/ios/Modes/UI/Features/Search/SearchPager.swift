@@ -34,7 +34,7 @@ struct SearchPager<Item: Identifiable & Sendable, Row: View>: View {
                             }
                         }
                         if pager.results.hasMore {
-                            ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+                            ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear).listRowSeparator(.hidden)
                         }
                     }
                 }
@@ -53,25 +53,21 @@ struct SearchResultsList: View {
         switch scope {
         case .songs:
             SearchPager(query: query, load: { try await SaavnAPI.searchSongs($0, page: $1, delivery: $2) }) { hit, all in
-                SongListRow(source: .hit(hit), context: all.map { .hit($0) })
+                SongRow(source: .hit(hit), context: all.map { .hit($0) })
             }
         case .albums:
             SearchPager(query: query, load: { try await SaavnAPI.searchAlbums($0, page: $1, delivery: $2) }) { album, _ in
-                NavigationLink(value: MusicRoute.album(album.id)) {
-                    CollectionRow(imageURL: album.image, title: album.name, subtitle: album.subtitle ?? "")
-                }
+                CollectionRow(route: .album(album.id), imageURL: album.image, title: album.name, subtitle: album.byline)
             }
         case .artists:
             SearchPager(query: query, load: { try await SaavnAPI.searchArtists($0, page: $1, delivery: $2) }) { artist, _ in
-                NavigationLink(value: MusicRoute.artist(artist.id)) {
-                    CollectionRow(imageURL: artist.image, title: artist.name, subtitle: artist.roles.first ?? "", round: true)
-                }
+                CollectionRow(route: .artist(artist.id), imageURL: artist.image, title: artist.name,
+                              subtitle: artist.roles.first?.capitalized ?? "Artist", round: true)
             }
         case .playlists:
             SearchPager(query: query, load: { try await SaavnAPI.searchPlaylists($0, page: $1, delivery: $2) }) { playlist, _ in
-                NavigationLink(value: MusicRoute.playlist(playlist.id)) {
-                    CollectionRow(imageURL: playlist.image, title: playlist.name, subtitle: playlist.subtitle ?? "")
-                }
+                CollectionRow(route: .playlist(playlist.id), imageURL: playlist.image, title: playlist.name,
+                              subtitle: playlist.subtitle ?? "")
             }
         case .all:
             EmptyView()

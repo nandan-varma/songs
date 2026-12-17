@@ -15,7 +15,7 @@ struct LoadFailedView: View {
 }
 
 struct SkeletonRows: View {
-    var count = 8
+    var count = 10
 
     var body: some View {
         ForEach(0..<count, id: \.self) { _ in
@@ -23,16 +23,16 @@ struct SkeletonRows: View {
                 RoundedRectangle(cornerRadius: MusicLayout.artworkRadius, style: .continuous)
                     .frame(width: MusicLayout.rowArtwork, height: MusicLayout.rowArtwork)
                 VStack(alignment: .leading, spacing: 8) {
-                    Capsule().frame(width: 160, height: 12)
-                    Capsule().frame(width: 100, height: 10)
+                    Capsule().frame(width: 160, height: 11)
+                    Capsule().frame(width: 100, height: 9)
                 }
                 Spacer(minLength: 0)
             }
             .foregroundStyle(Color(.secondarySystemFill))
-            .padding(.vertical, 2)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
+            .padding(.vertical, MusicLayout.rowPadding)
+            .musicRow()
             .accessibilityHidden(true)
         }
+        .redacted(reason: .placeholder)
     }
 }

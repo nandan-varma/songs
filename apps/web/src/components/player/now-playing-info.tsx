@@ -22,7 +22,7 @@ export function NowPlayingInfo({
 	onToggleQueue: () => void;
 }) {
 	return (
-		<div className="np-details-info flex min-w-0 shrink-0 grow basis-auto flex-col justify-between gap-4 sm:grow-0 sm:justify-center sm:gap-5">
+		<div className="np-details-info flex min-w-0 flex-col justify-between gap-4 sm:justify-center sm:gap-5">
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0 flex-1 space-y-1">
 					<h2

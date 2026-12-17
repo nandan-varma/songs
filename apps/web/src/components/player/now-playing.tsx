@@ -89,7 +89,7 @@ export function NowPlaying({
 					</div>
 					<div
 						data-np-view
-						className="np-details-view flex min-h-0 flex-1 animate-in flex-col gap-2 overflow-y-auto overscroll-contain px-4 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))] duration-200 fade-in-0 slide-in-from-bottom-1 sm:grid sm:grid-cols-2 sm:content-center sm:gap-10 sm:px-10 sm:py-6"
+						className="np-details-view animate-in duration-200 fade-in-0 slide-in-from-bottom-1"
 					>
 						<NowPlayingArt
 							track={track}

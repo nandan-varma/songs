@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-pnpm monorepo: `apps/api` (Hono on Cloudflare Workers), `apps/web` (Next.js), `apps/ios` (Modes, SwiftUI + `ModesCore`
+pnpm monorepo: `apps/api` (Hono on Cloudflare Workers), `apps/web` (Vite + React SPA on Cloudflare Workers static assets), `apps/ios` (Modes, SwiftUI + `ModesCore`
 package, XcodeGen). `research/` holds offline recommender experiments (`research/docs/RESULTS.md`). The code is the
 documentation: no comments, no READMEs beyond the root one.
 
@@ -14,7 +14,7 @@ documentation: no comments, no READMEs beyond the root one.
 - **Never boot the iOS Simulator or use GUI automation.** It crashes the Mac. Use `swift test`, the device-SDK build and the
   phone.
 - PRs and deploys go to `nandan-varma/songs` only, never `sumitkolhe/jiosaavn-api`; pass `--repo`. Cloudflare: Worker
-  `music-api` (root `apps/api`) serves `saavn-api.nandanvarma.com`, which the iOS app uses; Vercel project `songs` (root `apps/web`).
+  `music-api` (root `apps/api`) serves `saavn-api.nandanvarma.com`, which the iOS app uses; Worker `songs` (root `apps/web`) serves `songs.nandanvarma.com`.
 - Conventional lowercase commits, no AI attribution. Biome is the only linter/formatter.
 - Subagents: give each explicit file ownership, verify with `pnpm check`, get a read-only review for playback code.
 - Never run anything that can wait on stdin (e.g. a bare `wc -c $(…)`).

@@ -12,9 +12,8 @@
 			"apps/web/**",
 			"!**/*.md",
 			"!**/node_modules",
-			"!**/.next",
 			"!**/dist",
-			"!**/next-env.d.ts"
+			"!**/.wrangler"
 		]
 	},
 	"formatter": {

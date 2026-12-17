@@ -1,6 +1,6 @@
 # songs
 
-JioSaavn music stack: `apps/api` (Hono), `apps/web` (Next.js), `apps/ios` (Modes, SwiftUI).
+JioSaavn music stack: `apps/api` (Hono Worker), `apps/web` (Vite React SPA Worker), `apps/ios` (Modes, SwiftUI).
 
 ```sh
 pnpm install

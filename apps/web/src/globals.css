@@ -288,13 +288,13 @@ section[data-now-playing-open="true"] [data-np-source] {
 	opacity: 0;
 }
 .now-playing-cover {
-	width: min(100%, 26rem, max(8rem, calc(100vh - 24.5rem)));
+	width: min(100%, 30rem, max(8rem, calc(100vh - 24.25rem)));
 	height: auto;
 	aspect-ratio: 1;
 }
 @supports (height: 100dvh) {
 	.now-playing-cover {
-		width: min(100%, 26rem, max(8rem, calc(100dvh - 24.5rem)));
+		width: min(100%, 30rem, max(8rem, calc(100dvh - 24.25rem)));
 	}
 }
 .np-art {
@@ -341,19 +341,45 @@ html.np-scroll-lock #root {
 .np-details-view {
 	touch-action: pan-y;
 	-webkit-overflow-scrolling: touch;
-	display: flex;
-	flex-direction: column;
+	display: grid;
 	min-height: 0;
 	flex: 1 1 0%;
-	gap: 0.625rem;
+	grid-template-rows:
+		auto minmax(8px, 0.5fr) auto minmax(12px, 0.5fr) auto
+		minmax(16px, 0.7fr) auto minmax(16px, 0.7fr) auto 1.5fr;
+	gap: 0;
 	overflow-x: hidden;
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	padding: 0.5rem 0.75rem max(1.25rem, env(safe-area-inset-bottom));
 }
+@media (max-width: 639px) {
+	.np-details-info {
+		display: contents;
+	}
+	.np-details-view > .np-art {
+		grid-row: 1;
+	}
+	.np-details-top {
+		grid-row: 3;
+	}
+	.np-details-view > .np-details-info > [data-np-target="seek"] {
+		grid-row: 5;
+	}
+	[data-np-target="controls"] {
+		grid-row: 7;
+	}
+	[data-np-target="volume"] {
+		grid-row: 9;
+	}
+}
+@media (max-width: 639px) and (max-height: 560px) {
+	[data-np-target="volume"] {
+		display: none;
+	}
+}
 @media (min-width: 640px) {
 	.np-details-view {
-		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		grid-template-rows: minmax(min-content, 1fr);
 		gap: 2.5rem;
@@ -362,15 +388,18 @@ html.np-scroll-lock #root {
 }
 @media (max-height: 560px) {
 	.np-details-view.np-details-view {
-		gap: 0.5rem;
 		padding-top: 0.25rem;
 		padding-bottom: 0.5rem;
 	}
-	.np-details-view .np-details-info {
-		gap: 0.5rem;
-	}
 	[data-np-target="volume"] {
 		display: none;
+	}
+}
+@media (max-width: 639px) and (max-height: 560px) {
+	.np-details-view {
+		grid-template-rows:
+			auto minmax(8px, 0.5fr) auto minmax(12px, 0.5fr) auto
+			minmax(16px, 0.7fr) auto 1fr;
 	}
 }
 @media (min-width: 640px) and (max-height: 560px) {

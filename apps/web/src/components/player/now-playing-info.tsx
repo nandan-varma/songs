@@ -29,8 +29,8 @@ export function NowPlayingInfo({
 		"inline-flex max-w-full items-center gap-1.5 text-[13px] text-muted-foreground";
 
 	return (
-		<div className="np-details-info flex min-w-0 shrink-0 grow basis-auto flex-col justify-between gap-4 sm:flex-none sm:justify-center sm:gap-5">
-			<div className="space-y-3 sm:space-y-5">
+		<div className="np-details-info flex min-w-0 shrink-0 grow basis-auto flex-col gap-4 sm:flex-none sm:justify-center sm:gap-5">
+			<div className="np-details-top">
 				<div className="flex items-start justify-between gap-3">
 					<div className="min-w-0 flex-1">
 						<h2
@@ -78,9 +78,9 @@ export function NowPlayingInfo({
 						<TrackMenu track={track} onNavigate={onClose} />
 					</div>
 				</div>
-				<div data-np-target="seek">
-					<SeekBar remaining />
-				</div>
+			</div>
+			<div data-np-target="seek">
+				<SeekBar remaining />
 			</div>
 			<div data-np-target="controls">
 				<PlaybackControls

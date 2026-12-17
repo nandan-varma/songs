@@ -12,7 +12,7 @@ export function Highlight({ text, query }: { text: string; query?: string }) {
 		return index % 2 === 1 ? (
 			<mark
 				key={key}
-				className="bg-transparent font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-2"
+				className="bg-transparent font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-[3px]"
 			>
 				{part}
 			</mark>

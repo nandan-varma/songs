@@ -4,20 +4,21 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-	"inline-flex shrink-0 items-center justify-center gap-2 text-sm font-medium whitespace-nowrap transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+	"inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,opacity,transform] duration-150 ease-out select-none active:scale-[0.97] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]",
 	{
 		variants: {
 			variant: {
-				default:
-					"rounded-md bg-primary text-primary-foreground hover:bg-primary/90",
-				secondary:
-					"rounded-md bg-secondary text-secondary-foreground hover:bg-accent",
-				ghost: "rounded-md hover:bg-accent hover:text-accent-foreground",
-				chip: "rounded-full bg-secondary text-secondary-foreground hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground",
+				default: "bg-primary text-primary-foreground hover:bg-primary/90",
+				secondary: "bg-secondary text-secondary-foreground hover:bg-accent",
+				ghost: "text-foreground hover:bg-accent hover:text-accent-foreground",
+				outline:
+					"border border-border bg-transparent text-foreground hover:bg-accent",
+				destructive: "bg-destructive text-white hover:bg-destructive/90",
+				chip: "rounded-full bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground",
 			},
 			size: {
 				default: "h-11 px-4",
-				sm: "h-11 px-3",
+				sm: "h-10 px-3 text-[13px]",
 				icon: "size-11",
 			},
 		},

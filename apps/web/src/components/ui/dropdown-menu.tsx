@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { DropdownMenu as MenuPrimitive } from "radix-ui";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
@@ -7,10 +8,10 @@ export const DropdownMenuTrigger = MenuPrimitive.Trigger;
 export const DropdownMenuSub = MenuPrimitive.Sub;
 
 const itemClass =
-	"flex min-h-11 cursor-default items-center gap-2 rounded-md px-3 text-sm outline-none select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
+	"flex min-h-10 cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors duration-100 ease-out outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-45 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 
 const panelClass =
-	"z-50 min-w-44 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-150";
+	"menu-content z-50 min-w-48 max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] overflow-x-hidden overflow-y-auto rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-xl ring-1 ring-black/5 dark:ring-white/10";
 
 export function DropdownMenuContent({
 	className,
@@ -20,7 +21,8 @@ export function DropdownMenuContent({
 		<MenuPrimitive.Portal>
 			<MenuPrimitive.Content
 				align="end"
-				sideOffset={4}
+				sideOffset={6}
+				collisionPadding={8}
 				className={cn(panelClass, className)}
 				{...props}
 			/>
@@ -37,10 +39,17 @@ export function DropdownMenuItem({
 
 export function DropdownMenuSubTrigger({
 	className,
+	children,
 	...props
 }: React.ComponentProps<typeof MenuPrimitive.SubTrigger>) {
 	return (
-		<MenuPrimitive.SubTrigger className={cn(itemClass, className)} {...props} />
+		<MenuPrimitive.SubTrigger
+			className={cn(itemClass, "data-[state=open]:bg-accent", className)}
+			{...props}
+		>
+			{children}
+			<ChevronRight className="ml-auto !size-3.5" />
+		</MenuPrimitive.SubTrigger>
 	);
 }
 
@@ -51,6 +60,8 @@ export function DropdownMenuSubContent({
 	return (
 		<MenuPrimitive.Portal>
 			<MenuPrimitive.SubContent
+				sideOffset={6}
+				collisionPadding={8}
 				className={cn(panelClass, className)}
 				{...props}
 			/>

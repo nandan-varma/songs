@@ -7,7 +7,28 @@ import { startEngine } from "@/lib/player/engine";
 import { useLibrary } from "@/lib/stores/library";
 import { usePlayer } from "@/lib/stores/player";
 import { useSearchHistory } from "@/lib/stores/search";
-import { ThemeProvider } from "@/lib/theme";
+import { ThemeProvider, useTheme } from "@/lib/theme";
+
+function ThemedToaster() {
+	const { resolvedTheme } = useTheme();
+	return (
+		<Toaster
+			position="top-center"
+			theme={resolvedTheme}
+			toastOptions={{
+				duration: 3000,
+				className: "font-sans",
+				style: {
+					borderRadius: "0.75rem",
+					border: "1px solid var(--border)",
+					background: "var(--popover)",
+					color: "var(--popover-foreground)",
+					fontSize: "13px",
+				},
+			}}
+		/>
+	);
+}
 
 export function Providers({ children }: { children: React.ReactNode }) {
 	const [queryClient] = useState(
@@ -24,11 +45,41 @@ export function Providers({ children }: { children: React.ReactNode }) {
 		return startEngine();
 	}, []);
 
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (
+				event.code !== "Space" ||
+				event.repeat ||
+				event.metaKey ||
+				event.ctrlKey ||
+				event.altKey
+			) {
+				return;
+			}
+			const target = event.target;
+			if (
+				target instanceof HTMLElement &&
+				(target.isContentEditable ||
+					target.closest(
+						"input, textarea, select, button, a, [role='button'], [role='menuitem'], [role='slider'], [role='dialog'], [role='tab'], [role='checkbox'], [role='switch']",
+					))
+			) {
+				return;
+			}
+			const { queue, toggle } = usePlayer.getState();
+			if (queue.length === 0) return;
+			event.preventDefault();
+			toggle();
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, []);
+
 	return (
 		<ThemeProvider>
 			<QueryClientProvider client={queryClient}>
 				{children}
-				<Toaster position="top-center" />
+				<ThemedToaster />
 			</QueryClientProvider>
 		</ThemeProvider>
 	);

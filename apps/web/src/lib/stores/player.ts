@@ -10,6 +10,7 @@ interface PlayerState {
 	playing: boolean;
 	repeat: RepeatMode;
 	volume: number;
+	muted: boolean;
 	play: (tracks: Track[], startIndex?: number) => void;
 	playNext: (track: Track) => void;
 	enqueue: (track: Track) => void;
@@ -22,6 +23,7 @@ interface PlayerState {
 	previous: () => void;
 	cycleRepeat: () => void;
 	setVolume: (volume: number) => void;
+	toggleMute: () => void;
 }
 
 const REPEAT_ORDER: RepeatMode[] = ["off", "all", "one"];
@@ -34,6 +36,7 @@ export const usePlayer = create<PlayerState>()(
 			playing: false,
 			repeat: "off",
 			volume: 0.8,
+			muted: false,
 			play: (tracks, startIndex = 0) =>
 				set({ queue: tracks, index: startIndex, playing: tracks.length > 0 }),
 			playNext: (track) =>
@@ -61,7 +64,13 @@ export const usePlayer = create<PlayerState>()(
 					};
 				}),
 			jumpTo: (index) => set({ index, playing: true }),
-			clear: () => set({ queue: [], index: 0, playing: false }),
+			clear: () =>
+				set(({ queue, index }) => {
+					const current = queue[index];
+					return current
+						? { queue: [current], index: 0 }
+						: { queue: [], index: 0, playing: false };
+				}),
 			toggle: () =>
 				set(({ queue, playing }) => ({
 					playing: queue.length > 0 && !playing,
@@ -78,7 +87,12 @@ export const usePlayer = create<PlayerState>()(
 				set(({ repeat }) => ({
 					repeat: REPEAT_ORDER[(REPEAT_ORDER.indexOf(repeat) + 1) % 3] ?? "off",
 				})),
-			setVolume: (volume) => set({ volume }),
+			setVolume: (volume) =>
+				set(({ muted }) => ({
+					volume,
+					muted: volume > 0 ? false : muted,
+				})),
+			toggleMute: () => set(({ muted }) => ({ muted: !muted })),
 		}),
 		{
 			name: "songs:player",

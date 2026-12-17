@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles } from "lucide-react";
 import { SongListSkeleton } from "@/components/skeletons";
 import { SongList } from "@/components/song-list";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -11,12 +12,21 @@ export function Suggestions({ songId }: { songId: string }) {
 	if (isError) {
 		return (
 			<ErrorState
-				message="Suggestions are unavailable."
+				compact
+				message="Suggestions unavailable"
 				onRetry={() => refetch()}
 			/>
 		);
 	}
-	if (data.length === 0)
-		return <EmptyState title="No suggestions for this song" />;
+	if (data.length === 0) {
+		return (
+			<EmptyState
+				icon={Sparkles}
+				title="No similar songs yet"
+				hint="Try another track from this artist."
+				className="py-8"
+			/>
+		);
+	}
 	return <SongList tracks={data} />;
 }

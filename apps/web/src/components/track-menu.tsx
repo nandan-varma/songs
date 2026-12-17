@@ -1,17 +1,22 @@
 "use client";
 
 import {
+	Check,
+	Disc3,
 	Download,
+	Info,
 	ListEnd,
 	ListPlus,
 	ListStart,
 	MoreHorizontal,
 	Plus,
+	Share2,
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { CreatePlaylistDialog } from "@/components/create-playlist-dialog";
+import { shareLink } from "@/components/share-button";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -28,7 +33,13 @@ import type { Track } from "@/lib/models";
 import { useLibrary } from "@/lib/stores/library";
 import { usePlayer } from "@/lib/stores/player";
 
-export function TrackMenu({ track }: { track: Track }) {
+export function TrackMenu({
+	track,
+	onNavigate,
+}: {
+	track: Track;
+	onNavigate?: () => void;
+}) {
 	const playlists = useLibrary((s) => s.playlists);
 	const addToPlaylist = useLibrary((s) => s.addToPlaylist);
 	const [creating, setCreating] = useState(false);
@@ -38,7 +49,12 @@ export function TrackMenu({ track }: { track: Track }) {
 		<>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
-					<Button variant="ghost" size="icon" aria-label="Track options">
+					<Button
+						variant="ghost"
+						size="icon"
+						aria-label={`Options for ${track.title}`}
+						className="-mr-[13px] text-muted-foreground hover:text-foreground"
+					>
 						<MoreHorizontal />
 					</Button>
 				</DropdownMenuTrigger>
@@ -67,34 +83,46 @@ export function TrackMenu({ track }: { track: Track }) {
 							<DropdownMenuItem onSelect={() => setCreating(true)}>
 								<Plus /> New playlist
 							</DropdownMenuItem>
-							{playlists.map((playlist) => (
-								<DropdownMenuItem
-									key={playlist.id}
-									onSelect={() => {
-										addToPlaylist(playlist.id, track);
-										toast.success(`Added to ${playlist.name}`);
-									}}
-								>
-									{playlist.name}
-								</DropdownMenuItem>
-							))}
+							{playlists.map((playlist) => {
+								const added = playlist.tracks.some((t) => t.id === track.id);
+								return (
+									<DropdownMenuItem
+										key={playlist.id}
+										disabled={added}
+										onSelect={() => {
+											addToPlaylist(playlist.id, track);
+											toast.success(`Added to ${playlist.name}`);
+										}}
+									>
+										{playlist.name}
+										{added && <Check className="ml-auto !size-3.5" />}
+									</DropdownMenuItem>
+								);
+							})}
 						</DropdownMenuSubContent>
 					</DropdownMenuSub>
+					<DropdownMenuSeparator />
 					{track.album && (
-						<>
-							<DropdownMenuSeparator />
-							<DropdownMenuItem asChild>
-								<Link to={`/album/${track.album.id}`}>Go to album</Link>
-							</DropdownMenuItem>
-						</>
+						<DropdownMenuItem asChild>
+							<Link to={`/album/${track.album.id}`} onClick={onNavigate}>
+								<Disc3 /> Go to album
+							</Link>
+						</DropdownMenuItem>
 					)}
 					<DropdownMenuItem asChild>
 						<a href={downloadHref(track)} download>
 							<Download /> Download
 						</a>
 					</DropdownMenuItem>
+					<DropdownMenuItem
+						onSelect={() => void shareLink(track.title, `/song/${track.id}`)}
+					>
+						<Share2 /> Share
+					</DropdownMenuItem>
 					<DropdownMenuItem asChild>
-						<Link to={`/song/${track.id}`}>Song details</Link>
+						<Link to={`/song/${track.id}`} onClick={onNavigate}>
+							<Info /> Song details
+						</Link>
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>

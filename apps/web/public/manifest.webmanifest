@@ -1,11 +1,11 @@
 {
 	"name": "Songs",
 	"short_name": "Songs",
-	"description": "Stream your favorite music.",
+	"description": "Stream songs, albums and playlists.",
 	"start_url": "/",
 	"display": "standalone",
-	"background_color": "#0a0a0a",
-	"theme_color": "#0a0a0a",
+	"background_color": "#090909",
+	"theme_color": "#090909",
 	"icons": [
 		{
 			"src": "/icon-192x192.png",

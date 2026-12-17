@@ -1,14 +1,10 @@
-import { Suspense, useEffect } from "react";
+import { Suspense } from "react";
 import { SearchResults } from "@/components/search-results";
 import { SongListSkeleton } from "@/components/skeletons";
+import { useDocumentTitle } from "@/lib/use-document-title";
 
 export function SearchPage() {
-	useEffect(() => {
-		document.title = "Search | Songs";
-		return () => {
-			document.title = "Songs";
-		};
-	}, []);
+	useDocumentTitle("Search");
 
 	return (
 		<Suspense fallback={<SongListSkeleton />}>

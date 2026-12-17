@@ -1,31 +1,38 @@
 import { useParams } from "react-router";
 import { CollectionGrid } from "@/components/collection-card";
 import { CollectionHeader } from "@/components/collection-header";
+import { DetailLayout } from "@/components/detail-layout";
 import { QueryError } from "@/components/query-error";
 import { Section } from "@/components/section";
 import { DetailSkeleton } from "@/components/skeletons";
 import { SongList } from "@/components/song-list";
 import { useArtist } from "@/lib/api/queries";
+import { useDocumentTitle } from "@/lib/use-document-title";
 
 export function ArtistPage() {
 	const { id = "" } = useParams();
 	const query = useArtist(id);
+	useDocumentTitle(query.data?.title);
 	if (query.isPending) return <DetailSkeleton />;
 	if (query.isError) {
 		return <QueryError error={query.error} onRetry={() => query.refetch()} />;
 	}
 	const artist = query.data;
 	return (
-		<div className="space-y-8">
-			<CollectionHeader
-				title={artist.title}
-				meta={artist.meta}
-				image={artist.image}
-				tracks={artist.songs}
-				round
-			/>
+		<DetailLayout
+			header={
+				<CollectionHeader
+					title={artist.title}
+					meta={artist.meta}
+					image={artist.image}
+					tracks={artist.songs}
+					round
+					share={{ title: artist.title, path: `/artist/${id}` }}
+				/>
+			}
+		>
 			{artist.songs.length > 0 && (
-				<Section title="Top songs">
+				<Section title="Top tracks">
 					<SongList tracks={artist.songs} />
 				</Section>
 			)}
@@ -39,6 +46,6 @@ export function ArtistPage() {
 					<CollectionGrid cards={artist.similar} />
 				</Section>
 			)}
-		</div>
+		</DetailLayout>
 	);
 }

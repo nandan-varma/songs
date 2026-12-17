@@ -22,9 +22,10 @@ export class ErrorBoundary extends Component<
 	override render() {
 		if (this.state.error) {
 			return (
-				<div className="mx-auto w-full max-w-5xl px-4 py-6">
+				<div className="grid min-h-dvh place-items-center px-4">
 					<ErrorState
-						message={this.state.error.message}
+						message="This screen crashed"
+						hint={this.state.error.message}
 						onRetry={() => window.location.reload()}
 					/>
 				</div>

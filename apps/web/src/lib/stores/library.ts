@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Track } from "@/lib/models";
 
-interface LocalPlaylist {
+export interface LocalPlaylist {
 	id: string;
 	name: string;
 	tracks: Track[];
@@ -18,10 +18,13 @@ interface LibraryState {
 	toggleFavorite: (track: Track) => void;
 	createPlaylist: (name: string, first?: Track) => string;
 	deletePlaylist: (id: string) => void;
+	renamePlaylist: (id: string, name: string) => void;
+	restorePlaylist: (playlist: LocalPlaylist) => void;
 	addToPlaylist: (id: string, track: Track) => void;
 	removeFromPlaylist: (id: string, trackId: string) => void;
 	recordPlay: (track: Track) => void;
 	clearHistory: () => void;
+	restoreHistory: (history: Track[]) => void;
 }
 
 export const useLibrary = create<LibraryState>()(
@@ -47,6 +50,16 @@ export const useLibrary = create<LibraryState>()(
 				set(({ playlists }) => ({
 					playlists: playlists.filter((p) => p.id !== id),
 				})),
+			renamePlaylist: (id, name) =>
+				set(({ playlists }) => ({
+					playlists: playlists.map((p) => (p.id === id ? { ...p, name } : p)),
+				})),
+			restorePlaylist: (playlist) =>
+				set(({ playlists }) => ({
+					playlists: playlists.some((p) => p.id === playlist.id)
+						? playlists.map((p) => (p.id === playlist.id ? playlist : p))
+						: [...playlists, playlist],
+				})),
 			addToPlaylist: (id, track) =>
 				set(({ playlists }) => ({
 					playlists: playlists.map((p) =>
@@ -71,6 +84,7 @@ export const useLibrary = create<LibraryState>()(
 					),
 				})),
 			clearHistory: () => set({ history: [] }),
+			restoreHistory: (history) => set({ history }),
 		}),
 		{ name: "songs:library", version: 1, skipHydration: true },
 	),

@@ -60,6 +60,7 @@ export function startEngine(): () => void {
 		const track = selectCurrentTrack(state);
 		if (track !== selectCurrentTrack(previous)) loadCurrent();
 		element.volume = state.volume;
+		element.muted = state.muted;
 		if (state.playing && element.paused) {
 			if (track && element.currentTime === 0) {
 				useLibrary.getState().recordPlay(track);
@@ -107,7 +108,7 @@ export function startEngine(): () => void {
 		getState().next();
 	});
 	on("error", () => {
-		toast.error("This track could not be played");
+		toast.error("Couldn’t play this track");
 		usePlayer.getState().pause();
 	});
 

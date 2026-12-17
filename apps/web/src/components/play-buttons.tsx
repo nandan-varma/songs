@@ -18,17 +18,24 @@ export function PlayButtons({ tracks }: { tracks: Track[] }) {
 	const play = usePlayer((s) => s.play);
 	const disabled = tracks.length === 0;
 	return (
-		<div className="flex gap-2">
-			<Button disabled={disabled} onClick={() => play(tracks)}>
-				<Play /> Play
-			</Button>
+		<div className="flex flex-wrap gap-2">
 			<Button
-				variant="secondary"
 				disabled={disabled}
-				onClick={() => play(shuffled(tracks))}
+				onClick={() => play(tracks)}
+				className="rounded-full px-4"
 			>
-				<Shuffle /> Shuffle
+				<Play className="translate-x-px fill-current" /> Play
 			</Button>
+			{tracks.length > 1 && (
+				<Button
+					variant="secondary"
+					disabled={disabled}
+					onClick={() => play(shuffled(tracks))}
+					className="rounded-full px-4"
+				>
+					<Shuffle /> Shuffle
+				</Button>
+			)}
 		</div>
 	);
 }

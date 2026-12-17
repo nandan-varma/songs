@@ -1,16 +1,18 @@
 import { Cover } from "@/components/cover";
 import { PlayButtons } from "@/components/play-buttons";
+import { ShareButton } from "@/components/share-button";
 import type { ImageLink, Track } from "@/lib/models";
 import { cn } from "@/lib/utils";
 
 interface CollectionHeaderProps {
 	title: string;
-	subtitle?: string;
+	subtitle?: React.ReactNode;
 	meta?: string;
 	image: ImageLink[];
 	tracks: Track[];
 	round?: boolean;
-	children?: React.ReactNode;
+	actions?: React.ReactNode;
+	share?: { title: string; path: string };
 }
 
 export function CollectionHeader({
@@ -20,25 +22,39 @@ export function CollectionHeader({
 	image,
 	tracks,
 	round,
-	children,
+	actions,
+	share,
 }: CollectionHeaderProps) {
 	return (
-		<header className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-end sm:text-left">
+		<header className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-5 lg:flex lg:flex-col lg:items-stretch lg:gap-4">
 			<Cover
 				src={image}
 				alt=""
-				sizes="(min-width: 640px) 224px, 60vw"
+				sizes="(min-width: 1024px) 272px, 144px"
 				priority
-				className={cn("w-3/5 shrink-0 sm:w-56", round && "rounded-full")}
+				className={cn(
+					"size-24 shrink-0 shadow-lg sm:size-36 lg:size-full",
+					round && "rounded-full",
+				)}
 			/>
-			<div className="min-w-0 space-y-3">
-				<h1 className="text-2xl font-bold sm:text-4xl">{title}</h1>
-				{subtitle && <p className="text-muted-foreground">{subtitle}</p>}
-				{meta && <p className="text-sm text-muted-foreground">{meta}</p>}
-				<div className="flex items-center gap-2">
-					<PlayButtons tracks={tracks} />
-					{children}
-				</div>
+			<div className="min-w-0 space-y-1.5">
+				<h1 className="text-xl leading-tight font-semibold tracking-tight text-balance break-words sm:text-2xl lg:text-[26px]">
+					{title}
+				</h1>
+				{subtitle && (
+					<div className="line-clamp-2 text-sm leading-relaxed text-pretty text-muted-foreground">
+						{subtitle}
+					</div>
+				)}
+				{meta && (
+					<p className="text-[13px] tabular-nums text-muted-foreground">
+						{meta}
+					</p>
+				)}
+			</div>
+			<div className="col-span-2 flex flex-wrap items-center gap-2 lg:col-span-1">
+				{actions ?? <PlayButtons tracks={tracks} />}
+				{share && <ShareButton title={share.title} path={share.path} />}
 			</div>
 		</header>
 	);

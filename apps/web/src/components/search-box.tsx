@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSearchQuery } from "@/lib/search-params";
 import { useSearchHistory } from "@/lib/stores/search";
+import { cn } from "@/lib/utils";
 
 export const SEARCH_INPUT_ID = "search-input";
 const SEARCH_PATH = "/search";
@@ -65,6 +66,7 @@ export function SearchBox() {
 			if (!shortcut && !slash) return;
 			event.preventDefault();
 			inputRef.current?.focus();
+			inputRef.current?.select();
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
@@ -103,43 +105,62 @@ export function SearchBox() {
 	};
 
 	return (
-		<search className="relative min-w-0 flex-1 md:max-w-md">
+		<search className="relative min-w-0 flex-1 lg:max-w-xl">
 			<Search
 				aria-hidden
-				className="pointer-events-none absolute top-3 left-3 size-5 text-muted-foreground"
+				className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
 			/>
 			<Input
 				ref={inputRef}
 				id={SEARCH_INPUT_ID}
-				type="text"
+				name="search"
+				type="search"
 				inputMode="search"
 				enterKeyHint="search"
 				autoComplete="off"
 				spellCheck={false}
 				aria-label="Search songs, albums, artists and playlists"
-				placeholder="Search"
+				aria-keyshortcuts="Meta+K Control+K /"
+				placeholder="Search…"
 				value={value}
-				className="pr-11 pl-10"
+				className={cn(
+					"h-10 rounded-xl border-transparent bg-secondary/70 pr-3 pl-9 text-[15px] focus-visible:border-input focus-visible:bg-background sm:pr-12 sm:text-sm [&::-webkit-search-cancel-button]:hidden",
+					value && "pr-11 sm:pr-11",
+				)}
 				onFocus={() => {
 					if (!onSearchPage) navigate(SEARCH_PATH);
 				}}
 				onChange={(event) => onChange(event.target.value)}
 				onKeyDown={onKeyDown}
 			/>
-			{value && (
-				<Button
-					variant="ghost"
-					size="icon"
-					aria-label="Clear search"
-					className="absolute top-0 right-0"
-					onClick={() => {
-						setQuery(null);
-						inputRef.current?.focus();
-					}}
-				>
-					<X />
-				</Button>
-			)}
+			<Button
+				variant="ghost"
+				size="icon"
+				aria-label="Clear search"
+				tabIndex={value ? 0 : -1}
+				aria-hidden={!value}
+				className={cn(
+					"absolute top-1/2 right-1 size-8 -translate-y-1/2 rounded-lg text-muted-foreground transition-[opacity,scale,transform] duration-150 ease-out hover:text-foreground",
+					value
+						? "scale-100 opacity-100"
+						: "pointer-events-none scale-75 opacity-0",
+				)}
+				onClick={() => {
+					setQuery(null);
+					inputRef.current?.focus();
+				}}
+			>
+				<X className="size-4" />
+			</Button>
+			<kbd
+				aria-hidden
+				className={cn(
+					"pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-border bg-background/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-opacity duration-150 ease-out sm:block",
+					value && "opacity-0",
+				)}
+			>
+				⌘K
+			</kbd>
 		</search>
 	);
 }

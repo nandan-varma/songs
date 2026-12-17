@@ -26,7 +26,11 @@ export function toTrack(song: SongWire): Track | null {
 	return {
 		id: song.id,
 		title: song.name,
-		artists: uniqueById(credits.map(({ id, name }) => ({ id, name }))),
+		artists: uniqueById(
+			credits
+				.filter(({ id, name }) => Boolean(id && name))
+				.map(({ id, name }) => ({ id, name })),
+		),
 		album:
 			song.album.id && song.album.name
 				? { id: song.album.id, name: song.album.name }

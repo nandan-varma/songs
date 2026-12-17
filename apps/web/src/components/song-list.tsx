@@ -31,13 +31,17 @@ export function ArtistLinks({
 			{shown.map((artist, i) => (
 				<span key={artist.id}>
 					{i > 0 && ", "}
-					<Link
-						to={`/artist/${artist.id}`}
-						onClick={onNavigate}
-						className="pointer-events-auto relative z-20 rounded-sm transition-[color,opacity] duration-150 hover:text-foreground hover:underline hover:underline-offset-2 active:opacity-70"
-					>
-						{artist.name}
-					</Link>
+					{artist.id ? (
+						<Link
+							to={`/artist/${artist.id}`}
+							onClick={onNavigate}
+							className="pointer-events-auto relative z-20 rounded-sm transition-[color,opacity] duration-150 hover:text-foreground hover:underline hover:underline-offset-2 active:opacity-70"
+						>
+							{artist.name}
+						</Link>
+					) : (
+						artist.name
+					)}
 				</span>
 			))}
 			{rest > 0 && <span> +{rest}</span>}

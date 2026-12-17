@@ -305,7 +305,32 @@ section[data-now-playing-open="true"] [data-np-source] {
 	overflow: hidden;
 	container-type: size;
 }
+html.np-scroll-lock {
+	overflow: hidden;
+	overscroll-behavior: none;
+}
+html.np-scroll-lock #root {
+	position: fixed;
+	left: 0;
+	right: 0;
+	overflow: hidden;
+}
+.np-sheet {
+	height: 100vh;
+}
+@supports (height: 100dvh) {
+	.np-sheet {
+		height: 100dvh;
+	}
+}
+@media (min-width: 640px) {
+	.np-sheet {
+		height: min(44rem, calc(100dvh - 3rem));
+	}
+}
 .np-details-view {
+	touch-action: pan-y;
+	-webkit-overflow-scrolling: touch;
 	display: grid;
 	min-height: 0;
 	flex: 1 1 0%;

@@ -27,11 +27,30 @@ import {
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useAlbumAvailability } from "@/lib/api/queries";
 import { downloadHref } from "@/lib/download";
 import type { Track } from "@/lib/models";
 import { shareLink } from "@/lib/share";
 import { useLibrary } from "@/lib/stores/library";
 import { usePlayer } from "@/lib/stores/player";
+
+function AlbumMenuItem({
+	album,
+	onNavigate,
+}: {
+	album: NonNullable<Track["album"]>;
+	onNavigate?: () => void;
+}) {
+	const query = useAlbumAvailability(album.id);
+	if (!query.isSuccess) return null;
+	return (
+		<DropdownMenuItem asChild>
+			<Link to={`/album/${album.id}`} onClick={onNavigate}>
+				<Disc3 /> Go to album
+			</Link>
+		</DropdownMenuItem>
+	);
+}
 
 export function TrackMenu({
 	track,
@@ -103,11 +122,7 @@ export function TrackMenu({
 					</DropdownMenuSub>
 					<DropdownMenuSeparator />
 					{track.album && (
-						<DropdownMenuItem asChild>
-							<Link to={`/album/${track.album.id}`} onClick={onNavigate}>
-								<Disc3 /> Go to album
-							</Link>
-						</DropdownMenuItem>
+						<AlbumMenuItem album={track.album} onNavigate={onNavigate} />
 					)}
 					<DropdownMenuItem asChild>
 						<a href={downloadHref(track)} download>

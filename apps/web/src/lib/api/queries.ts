@@ -92,6 +92,14 @@ export const useAlbum = (id: string) =>
 		queryFn: () => getAlbum(id),
 	});
 
+export const useAlbumAvailability = (id: string | undefined) =>
+	useQuery({
+		queryKey: ["album", id],
+		queryFn: () => getAlbum(id ?? ""),
+		enabled: Boolean(id),
+		retry: false,
+	});
+
 export const usePlaylist = (id: string) =>
 	useQuery({
 		queryKey: ["playlist", id],

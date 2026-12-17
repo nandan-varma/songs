@@ -82,6 +82,19 @@ export function useNowPlayingMotion({
 		[open, source],
 	);
 
+	useLayoutEffect(() => {
+		if (!open) return;
+		const scrollY = window.scrollY;
+		const root = document.getElementById("root");
+		document.documentElement.classList.add("np-scroll-lock");
+		if (root) root.style.top = `-${scrollY}px`;
+		return () => {
+			document.documentElement.classList.remove("np-scroll-lock");
+			if (root) root.style.top = "";
+			window.scrollTo(0, scrollY);
+		};
+	}, [open]);
+
 	useEffect(() => {
 		if (open) {
 			for (const animation of activeAnimations.current) animation.cancel();
@@ -147,7 +160,7 @@ export function useNowPlayingMotion({
 				? [
 						{ transform: fromTransform, opacity: 1 },
 						{
-							transform: "translate3d(0, 100%, 0) scale(0.98)",
+							transform: `translate3d(0, ${window.innerHeight}px, 0) scale(0.98)`,
 							opacity: 0.9,
 						},
 					]

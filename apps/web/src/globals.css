@@ -288,22 +288,25 @@ section[data-now-playing-open="true"] [data-np-source] {
 	opacity: 0;
 }
 .now-playing-cover {
-	width: min(100cqw, calc(100cqh - 4px), 26rem);
+	width: min(100%, 26rem, max(8rem, calc(100vh - 24.5rem)));
 	height: auto;
 	aspect-ratio: 1;
+}
+@supports (height: 100dvh) {
+	.now-playing-cover {
+		width: min(100%, 26rem, max(8rem, calc(100dvh - 24.5rem)));
+	}
 }
 .np-art {
 	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	flex: none;
 	min-width: 0;
-	min-height: 0;
-	height: 100%;
 	margin-inline: -8px;
 	padding-inline: 8px;
 	overflow: hidden;
-	container-type: size;
 }
 html.np-scroll-lock {
 	overflow: hidden;
@@ -327,22 +330,30 @@ html.np-scroll-lock #root {
 	.np-sheet {
 		height: min(44rem, calc(100dvh - 3rem));
 	}
+	.now-playing-cover {
+		width: min(100cqw, calc(100cqh - 4px), 26rem);
+	}
+	.np-art {
+		height: 100%;
+		container-type: size;
+	}
 }
 .np-details-view {
 	touch-action: pan-y;
 	-webkit-overflow-scrolling: touch;
-	display: grid;
+	display: flex;
+	flex-direction: column;
 	min-height: 0;
 	flex: 1 1 0%;
-	grid-template-rows: minmax(7rem, 1fr) auto;
-	gap: 0.5rem;
+	gap: 0.625rem;
 	overflow-x: hidden;
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	padding: 0.25rem 1rem max(1.5rem, env(safe-area-inset-bottom));
+	padding: 0.5rem 0.75rem max(1.25rem, env(safe-area-inset-bottom));
 }
 @media (min-width: 640px) {
 	.np-details-view {
+		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		grid-template-rows: minmax(min-content, 1fr);
 		gap: 2.5rem;

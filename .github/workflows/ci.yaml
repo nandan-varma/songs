@@ -43,3 +43,6 @@ jobs:
 
       - name: Build web
         run: pnpm --filter @songs/web build
+
+      - name: Build web worker
+        run: pnpm --filter @songs/web exec wrangler deploy --dry-run

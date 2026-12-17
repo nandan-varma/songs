@@ -193,3 +193,41 @@ grapheme-count of at least 2. Everything was re-run with the app's exact rules (
 
 D alone: 0.202 (cold song), 0.191 (warm, +0.045 ± 0.008). Runtime co-occurrence C still adds nothing on top of A + D (0.212). Conclusions unchanged.
 Thompson 0.04 costs -0.009 ± 0.005. Shipped export: 17,022 tokens (album tokens included, no composer tokens), 2.18 MB fp16 table, 0.31 MB vocab.
+
+## Round 3: whole-system simulation with synthetic listeners (Dec 2026)
+
+No real listening logs exist yet, so the engine was tested end to end against synthetic listeners. Code: `research/recs/sim/`
+(`crawl.py` builds the catalogue through the Worker, `sim.py` reimplements the app's ranking and queue, `run_all.sh` runs
+persona × engine × repeat jobs in parallel, `report.py` prints paired differences).
+
+Setup: 11 personas defined by JioSaavn playlist searches (Hindi romance, Punjabi party, Telugu, Tamil, Kannada, retro Hindi,
+lo-fi, devotional, desi hip-hop, Hindi + Punjabi, and a mood switcher alternating devotional mornings and Punjabi party evenings),
+3,474 songs, with real `/suggestions`, artist top songs and trending fetched live. A song's like probability is 0.85 if it sits in
+the persona's playlists, 0.5 for a persona artist in a persona language, 0.12 for the right language and era, else ≤ 0.05; a liked
+song finishes 90 % of the time, a disliked one is skipped within 30 s 70 % of the time; replays within 2 days are half as likely to
+be liked. 10 days × 2 sessions × 25 autoplay songs, 3 repeats. Differences are paired against `current` ± s.e. over persona × repeat.
+
+| Engine | like | Δ | early skip | new | sessions that ran dry |
+|---|---|---|---|---|---|
+| JioSaavn-style chain (next = first unplayed suggestion) | 0.375 | −0.073 ± 0.013 | 0.44 | 0.79 | 1 |
+| current (shipped `enc1`) | 0.448 | — | 0.38 | 0.87 | 78 / 330 |
+| current without the learner | 0.373 | −0.075 ± 0.012 | 0.44 | 0.97 | 0 |
+| + signed early-skip / autoplay weights | 0.430 | −0.018 ± 0.008 | 0.40 | 0.90 | 49 |
+| + re-rank on every song | 0.477 | +0.028 ± 0.011 | 0.37 | 0.87 | 45 |
+| + persistent multi-source retrieval | 0.529 | +0.080 ± 0.015 | 0.33 | 0.75 | 0 |
+| + session vector (α 0.1 / 0.3 / 0.6 / 1.0) | 0.549 / 0.538 / 0.539 / 0.544 | within noise of the row above | | | |
+| + Thompson 0.05 | 0.537 | no effect | | | |
+| **shipped `pool1`**: retrieval + re-rank + cooldown (favourite 2 d, heard 7 d) + early-skip memory, old learning targets | **0.569** | **+0.121 ± 0.011** | **0.31** | 0.70 | 0 |
+| same with 1 d / 4 d cooldown | 0.646 | +0.198 ± 0.011 | 0.25 | 0.55 | 0 |
+
+* The learner is worth keeping (removing it costs as much as the whole gap to the JioSaavn chain).
+* The shipped engine starved: its pool was trending plus suggestions of the last 3 closed songs (skips included), so favourites were
+  almost never seeds, and once those were played or excluded autoplay had nothing left.
+* Retrieval is the largest lever. Re-ranking each song beats a 6-song queue built ahead of time.
+* Changing the learning targets did not help; remembering early skips (never auto-play them again) did.
+* Repetition is a product dial: shorter cooldowns raise the like rate by replaying favourites and lower discovery.
+* Session vector and Thompson sampling: no measurable effect. Mood personas (devotional, hip-hop) stay weak; metadata cannot see mood.
+* Not covered: English (JioSaavn returns empty English playlists to the Worker, a geo restriction), real behaviour, latency.
+* JioSaavn's station API (`webradio.createEntityStation` / `getSong`) creates stations but returns no songs from the Worker's region.
+  `content.getAlbums` (new releases) and `content.getFeaturedPlaylists` honour an `L=<language>` cookie; `search.artistOtherTopSongs`
+  works. None of these were simulated.

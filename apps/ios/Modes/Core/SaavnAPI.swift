@@ -159,6 +159,25 @@ enum SaavnAPI {
         }
     }
 
+    struct SyncedLine: Sendable, Hashable {
+        let time: Double
+        let text: String
+    }
+
+    struct SyncedLyrics: Sendable {
+        let lines: [SyncedLine]
+        let plain: String?
+    }
+
+    static func syncedLyrics(title: String, artist: String, duration: Double) async throws -> SyncedLyrics? {
+        var query = [URLQueryItem(name: "title", value: title), URLQueryItem(name: "artist", value: artist)]
+        if duration > 0 { query.append(URLQueryItem(name: "duration", value: String(Int(duration.rounded())))) }
+        guard let payload: SyncedPayload = try await get("/api/lyrics", query) else { return nil }
+        let lines = (payload.synced ?? []).map { SyncedLine(time: $0.time, text: $0.text) }
+        guard !lines.isEmpty || payload.plain != nil else { return nil }
+        return SyncedLyrics(lines: lines, plain: payload.plain)
+    }
+
     static func lyrics(songID: String) async throws -> String {
         let payload: LyricsPayload? = try await get("/api/songs/\(songID)/lyrics")
         let text = try required(payload).lyrics

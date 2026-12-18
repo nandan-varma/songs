@@ -10,6 +10,12 @@ extension SaavnAPI {
 
     struct LyricsPayload: Decodable { let lyrics: String }
 
+    struct SyncedPayload: Decodable {
+        struct Line: Decodable { let time: Double; let text: String }
+        let synced: [Line]?
+        let plain: String?
+    }
+
     struct RecommendPayload: Decodable {
         let songs: [String: [SongPayload]]?
         let artists: [String: [SongPayload]]?

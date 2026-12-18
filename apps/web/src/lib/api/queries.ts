@@ -11,10 +11,12 @@ import {
 	getAlbum,
 	getArtist,
 	getHome,
+	getLaunch,
 	getLyrics,
 	getPlaylist,
 	getSong,
 	getSuggestions,
+	getSyncedLyrics,
 	getTrending,
 	type Page,
 	searchCards,
@@ -86,6 +88,12 @@ export const useHome = (language: Language) =>
 		queryFn: () => getHome(language),
 	});
 
+export const useLaunch = (language: Language) =>
+	useQuery({
+		queryKey: ["launch", language],
+		queryFn: () => getLaunch(language),
+	});
+
 export const useAlbum = (id: string) =>
 	useQuery({
 		queryKey: ["album", id],
@@ -128,6 +136,18 @@ export const useSuggestions = (songId: string) =>
 	useQuery({
 		queryKey: ["suggestions", songId],
 		queryFn: () => getSuggestions(songId),
+	});
+
+export const useSyncedLyrics = (
+	title: string,
+	artist: string,
+	duration: number,
+) =>
+	useQuery({
+		queryKey: ["synced-lyrics", title, artist],
+		queryFn: () => getSyncedLyrics(title, artist, duration),
+		retry: false,
+		staleTime: Number.POSITIVE_INFINITY,
 	});
 
 export const useLyrics = (lyricsId: string) =>

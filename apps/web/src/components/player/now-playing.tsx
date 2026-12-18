@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, Quote, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { NowPlayingPane } from "@/components/player/now-playing-art";
 import { NowPlayingArt } from "@/components/player/now-playing-art";
 import { NowPlayingInfo } from "@/components/player/now-playing-info";
 import { Button } from "@/components/ui/button";
@@ -31,18 +32,23 @@ export function NowPlaying({
 	startWithQueue = false,
 	source = null,
 }: NowPlayingProps) {
-	const [showQueue, setShowQueue] = useState(startWithQueue);
+	const [pane, setPane] = useState<NowPlayingPane>(
+		startWithQueue ? "queue" : "cover",
+	);
 
 	useEffect(() => {
-		if (open) setShowQueue(startWithQueue);
+		if (open) setPane(startWithQueue ? "queue" : "cover");
 	}, [open, startWithQueue]);
+
+	const toggle = (next: Exclude<NowPlayingPane, "cover">) =>
+		setPane((current) => (current === next ? "cover" : next));
 
 	const { mountContent, requestClose, artSwipe, headerSwipe } =
 		useNowPlayingMotion({
 			open,
 			source,
 			trackId: track.id,
-			showQueue,
+			showPanel: pane !== "cover",
 			onOpenChange,
 		});
 
@@ -85,22 +91,26 @@ export function NowPlaying({
 						<span className="text-[13px] font-medium text-muted-foreground">
 							Now playing
 						</span>
-						<span aria-hidden className="size-11" />
+						<Button
+							variant={pane === "lyrics" ? "secondary" : "ghost"}
+							size="icon"
+							aria-label="Toggle lyrics"
+							aria-pressed={pane === "lyrics"}
+							onClick={() => toggle("lyrics")}
+						>
+							<Quote />
+						</Button>
 					</div>
 					<div
 						data-np-view
 						className="np-details-view animate-in duration-200 fade-in-0 slide-in-from-bottom-1"
 					>
-						<NowPlayingArt
-							track={track}
-							showQueue={showQueue}
-							artHandlers={artSwipe}
-						/>
+						<NowPlayingArt track={track} pane={pane} artHandlers={artSwipe} />
 						<NowPlayingInfo
 							track={track}
-							showQueue={showQueue}
+							showQueue={pane === "queue"}
 							onClose={requestClose}
-							onToggleQueue={() => setShowQueue((v) => !v)}
+							onToggleQueue={() => toggle("queue")}
 						/>
 					</div>
 				</div>

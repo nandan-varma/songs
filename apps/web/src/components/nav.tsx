@@ -3,10 +3,12 @@
 import {
 	AudioLines,
 	Home,
+	LayoutGrid,
 	Library,
 	ListMusic,
 	Plus,
 	Search,
+	Sparkles,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -19,6 +21,8 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
 	{ href: "/", label: "Home", icon: Home },
+	{ href: "/new", label: "New", icon: Sparkles },
+	{ href: "/browse", label: "Browse", icon: LayoutGrid },
 	{ href: "/search", label: "Search", icon: Search },
 	{ href: "/library", label: "Library", icon: Library },
 ] as const;
@@ -144,7 +148,7 @@ export function BottomNav() {
 	return (
 		<nav
 			aria-label="Main"
-			className="grid grid-cols-3 border-t border-border/70 bg-background/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden"
+			className="grid grid-cols-5 border-t border-border/70 bg-background/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden"
 		>
 			{LINKS.map(({ href, label, icon: Icon }) => {
 				const active = isActive(pathname, href);

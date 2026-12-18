@@ -17,13 +17,13 @@ export function useNowPlayingMotion({
 	open,
 	source,
 	trackId,
-	showQueue,
+	showPanel,
 	onOpenChange,
 }: {
 	open: boolean;
 	source: NowPlayingSource | null;
 	trackId: string;
-	showQueue: boolean;
+	showPanel: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
 	const rootRef = useRef<HTMLDivElement | null>(null);
@@ -243,7 +243,7 @@ export function useNowPlayingMotion({
 	);
 
 	const artSwipe = useSwipeGesture({
-		enabled: open && !showQueue,
+		enabled: open && !showPanel,
 		ignore: (target) =>
 			target instanceof Element &&
 			Boolean(target.closest("button, a, input, [role='slider']")),

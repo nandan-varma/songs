@@ -49,6 +49,10 @@ struct EventRecord: Codable {
     var note: String?
     var source: String?
     var model: String?
+    var heard: Double?
+    var pauses: Int?
+    var seeksBack: Int?
+    var seeksForward: Int?
 }
 
 typealias LibraryItem = ModesCore.LibraryItem

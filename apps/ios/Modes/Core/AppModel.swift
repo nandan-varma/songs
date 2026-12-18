@@ -53,6 +53,7 @@ final class AppModel {
     var homeSlate: [QueueItem] = []
     var homeReady = false
     var homeFailed = false
+    var listening = ListeningStats()
     var homeVersion = 0
 
     @ObservationIgnored let player = AVPlayer()
@@ -96,6 +97,11 @@ final class AppModel {
     }
     @ObservationIgnored var displayCache: [String: SongDisplay] = [:]
     @ObservationIgnored var lyricsCache: [String: String] = [:]
+    @ObservationIgnored var syncedCache: [String: SaavnAPI.SyncedLyrics] = [:]
+    @ObservationIgnored var tally = ListeningTally()
+    @ObservationIgnored var lastTick: Date?
+    @ObservationIgnored var listeningSaveTask: Task<Void, Never>?
+    @ObservationIgnored var listeningBlocked = false
     @ObservationIgnored var recentSearchesBlocked = false
 
     @ObservationIgnored var failures = 0
@@ -124,6 +130,7 @@ final class AppModel {
         encoder = SongEncoder.bundled()
         engine = RecommendationEngine(encoder: encoder)
         loadState()
+        loadListening()
         loadRecentSearches()
         AppLog.info("launch", "observations \(taste.learner.observations), heard \(taste.heard.count), "
             + "languages \(settings.languages), favorites \(library.favorites.count), paused \(settings.personalizationPaused)")
@@ -173,7 +180,12 @@ final class AppModel {
             duration = d; syncNowPlaying()
         }
 
-        if player.timeControlStatus == .playing, player.currentItem != nil, !playback.closed { playback.markStarted() }
+        let now = Date()
+        if player.timeControlStatus == .playing, player.currentItem != nil, !playback.closed {
+            playback.markStarted()
+            if let lastTick { tally.advance(by: now.timeIntervalSince(lastTick)) }
+            lastTick = now
+        } else { lastTick = nil }
         let playing = player.timeControlStatus != .paused
         if playing != isPlaying, player.currentItem != nil { isPlaying = playing; syncNowPlaying() }
     }

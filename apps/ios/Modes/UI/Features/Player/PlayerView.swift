@@ -180,7 +180,7 @@ struct PlayerView: View {
     private func bottomRow(width: CGFloat) -> some View {
         let cell = width * PlayerLayout.bottomSpread
         return HStack(spacing: 0) {
-            rowButton("Lyrics", "quote.bubble", active: showLyrics, enabled: model.currentHasLyrics) { showLyrics = true }
+            rowButton("Lyrics", "quote.bubble", active: showLyrics, enabled: model.current != nil) { showLyrics = true }
                 .frame(width: cell)
             AirPlayButton().frame(width: PlayerLayout.buttonSize, height: PlayerLayout.buttonSize).frame(width: cell)
                 .accessibilityLabel("AirPlay")

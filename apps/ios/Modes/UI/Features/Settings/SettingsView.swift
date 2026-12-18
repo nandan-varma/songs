@@ -11,6 +11,7 @@ struct SettingsView: View {
                 Section {
                     row("Playback & Quality", "speaker.wave.2", value: settings.wifiQuality.title) { PlaybackSettingsView() }
                     row("Listening", "ear", value: settings.languages.map(\.capitalized).joined(separator: ", ")) { ListeningSettingsView() }
+                    row("Your Listening", "chart.bar", value: nil) { ListeningStatsView() }
                     row("Interface", "paintbrush", value: settings.appearance.title) { InterfaceSettingsView() }
                     row("Storage & Data", "internaldrive", value: nil) { StorageSettingsView() }
                     row("About", "info.circle", value: nil) { AboutView() }

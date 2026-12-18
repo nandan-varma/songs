@@ -5,6 +5,8 @@ import { albums } from "./albums.js";
 import { artists } from "./artists.js";
 import { browse } from "./browse.js";
 import { download } from "./download.js";
+import { launch } from "./launch.js";
+import { lyrics } from "./lyrics.js";
 import { playlists } from "./playlists.js";
 import { recommend } from "./recommend.js";
 import { search } from "./search.js";
@@ -35,7 +37,9 @@ const app = new Hono()
 	.route("/playlists", playlists)
 	.route("/search", search)
 	.route("/recommend", recommend)
-	.route("/", browse);
+	.route("/", browse)
+	.route("/", launch)
+	.route("/", lyrics);
 
 app.notFound((c) =>
 	c.json({ success: false as const, message: "route not found" }, 404),

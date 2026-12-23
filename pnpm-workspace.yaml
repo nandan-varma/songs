@@ -3,7 +3,7 @@ packages:
   - apps/web
 
 catalog:
-  hono: ^4.13.0
+  hono: ^4.13.26
   zod: ^4.6.7
   typescript: ^7.0.2
   "@types/node": ^26.6.6
